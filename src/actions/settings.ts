@@ -70,7 +70,11 @@ export async function getWorkspaceUsage() {
 
 export async function getApiKeys() {
   const { tenantId } = await requireActiveTenant()
-  return prisma.apiKey.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" } })
+  return prisma.apiKey.findMany({
+    where: { tenantId },
+    select: { id: true, name: true, prefix: true, type: true, createdAt: true, lastUsedAt: true, active: true },
+    orderBy: { createdAt: "desc" },
+  })
 }
 
 function generateKey(type: "live" | "test") {
@@ -82,11 +86,12 @@ function generateKey(type: "live" | "test") {
 export async function createApiKey(name: string = "Default", type: "live" | "test" = "live") {
   const { tenantId } = await requireActiveTenant()
   const { key, prefix } = generateKey(type)
+  const hashedKey = crypto.createHash("sha256").update(key).digest("hex")
   await prisma.apiKey.create({
-    data: { tenantId, name, key, prefix, type },
+    data: { tenantId, name, key: hashedKey, prefix, type },
   })
   revalidatePath("/settings")
-  return key
+  return key // Return the unhashed key once so the user can copy it
 }
 
 export async function revokeApiKey(id: string) {

@@ -251,21 +251,15 @@ export default function ApiDocsPage() {
                           <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border-emerald-500/20">live</Badge>
                         </div>
                         <code className="text-[12px] text-muted-foreground font-mono">
-                          {showKeys[k.id] ? k.key : `${k.prefix}************`}
+                          {k.prefix}••••••••••••••••••••••••
                         </code>
-                        {k.lastUsed && (
+                        {k.lastUsedAt && (
                           <p className="text-[11px] text-muted-foreground mt-0.5">
-                            Last used {new Date(k.lastUsed).toLocaleDateString("en-GB")}
+                            Last used {new Date(k.lastUsedAt).toLocaleDateString("en-GB")}
                           </p>
                         )}
                       </div>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => toggleShow(k.id)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded">
-                          {showKeys[k.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                        <button onClick={() => copy(k.key, k.id)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded">
-                          {copiedId === k.id ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
                         <button onClick={() => handleRevoke(k.id)} className="p-1.5 text-muted-foreground hover:text-danger transition-colors rounded">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

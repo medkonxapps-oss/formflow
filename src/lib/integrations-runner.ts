@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { google } from "googleapis";
 import { Client as NotionClient } from "@notionhq/client";
 import Airtable from "airtable";
@@ -213,6 +214,6 @@ export async function runIntegration(integration: any, data: any) {
       }
     }
   } catch (error) {
-    console.error(`Integration ${type} failed:`, error);
+    logger.error(`Integration ${type} failed:`, error);
   }
 }

@@ -1,12 +1,13 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
+import { decrypt } from "@/lib/encryption"
 import prisma from "@/lib/prisma"
-import { Ratelimit } from "@upstash/ratelimit"
-import { Redis } from "@upstash/redis"
 import { applyAutomationRules, fireWebhooks } from "@/lib/automation"
 import { triggerWebhooks } from "@/lib/webhooks"
 import { sendSubmissionNotification } from "@/lib/email"
 import { z } from "zod"
 import { checkSubmissionLimit } from "@/lib/limits"
+import { submissionQueue } from "@/lib/queue"
 
 const SubmissionSchema = z.object({
   formId: z.string().min(1, "formId is required"),
@@ -19,15 +20,7 @@ const SubmissionSchema = z.object({
   utm_campaign: z.string().nullable().optional(),
 })
 
-// Initialize Redis if env vars are present
-let ratelimit: Ratelimit | null = null
-if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-  ratelimit = new Ratelimit({
-    redis: Redis.fromEnv(),
-    limiter: Ratelimit.slidingWindow(10, "1 m"),
-    analytics: true,
-  })
-}
+
 
 function parseDevice(ua: string): string {
   if (/mobile/i.test(ua) && !/ipad|tablet/i.test(ua)) return "Mobile"
@@ -80,24 +73,14 @@ export async function POST(request: NextRequest) {
       "Access-Control-Allow-Headers": "Content-Type",
     }
 
-    // Rate Limiting
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1"
-    if (ratelimit) {
-      const { success } = await ratelimit.limit(`submit_${ip}`)
-      if (!success) {
-        return NextResponse.json(
-          { error: "Too many requests. Please try again later." },
-          { status: 429, headers: corsHeaders }
-        )
-      }
-    }
+
 
     const body = await request.json()
     
     // Zod Validation
     const parseResult = SubmissionSchema.safeParse(body)
     if (!parseResult.success) {
-      console.error("[Submit Error] Zod validation failed:", parseResult.error.issues);
+      logger.error("[Submit Error] Zod validation failed:", parseResult.error.issues);
       return NextResponse.json(
         { error: parseResult.error.issues[0].message || "Invalid payload format" },
         { status: 400, headers: corsHeaders }
@@ -170,7 +153,7 @@ export async function POST(request: NextRequest) {
       })
 
       if (!isAllowed && originHost) {
-        console.warn(`[Security] Blocked submission to form ${formId} from unauthorized origin: ${originHost}`)
+        logger.warn(`[Security] Blocked submission to form ${formId} from unauthorized origin: ${originHost}`)
         return NextResponse.json(
           { error: "This form is not authorized to accept submissions from your domain." },
           { status: 403, headers: corsHeaders }
@@ -184,24 +167,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check plan submission limits (free: 100/mo, starter: 2000/mo, pro/agency: unlimited)
-    const PLAN_LIMITS: Record<string, number> = { free: 100, starter: 2000, pro: -1, agency: -1 }
-    const tenant = await prisma.tenant.findUnique({ where: { id: form.tenantId }, select: { plan: true } })
-    const planLimit = PLAN_LIMITS[tenant?.plan || "free"] ?? 100
-    if (planLimit > 0) {
-      const monthStart = new Date()
-      monthStart.setDate(1)
-      monthStart.setHours(0, 0, 0, 0)
-      const monthCount = await prisma.submission.count({
-        where: { tenantId: form.tenantId, createdAt: { gte: monthStart } },
-      })
-      if (monthCount >= planLimit) {
-        return NextResponse.json(
-          { error: "Monthly submission limit reached. Please upgrade your plan." },
-          { status: 429, headers: corsHeaders }
-        )
-      }
-    }
+
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1"
 
     const userAgent = request.headers.get("user-agent") || ""
     let country =
@@ -210,8 +177,8 @@ export async function POST(request: NextRequest) {
       null
       
     let city = null
-    // Fallback: If no headers provided by proxy, lookup IP using ip-api
-    if (!country && ip && ip !== "127.0.0.1" && ip !== "::1") {
+    // Fallback: If no headers provided by proxy, lookup IP using ip-api (Local Dev Only)
+    if (!country && ip && ip !== "127.0.0.1" && ip !== "::1" && process.env.NODE_ENV === "development") {
       try {
         const geoRes = await fetch(`http://ip-api.com/json/${ip}?fields=countryCode,city`)
         const geo = await geoRes.json()
@@ -222,12 +189,12 @@ export async function POST(request: NextRequest) {
           city = geo.city
         }
       } catch (e) {
-        console.error("IP Geolocation error:", e)
+        logger.error("IP Geolocation error:", e)
       }
-    }
-    
-    // For local testing, default to a country so the dashboard looks good
-    if (!country && process.env.NODE_ENV === "development") {
+    }    
+    // For local testing, default to a country so the dashboard looks good.
+    // IMPORTANT: Require explicit ENABLE_DEV_GEO flag so misconfigured NODE_ENV in prod doesn't leak.
+    if (!country && process.env.NODE_ENV === "development" && process.env.ENABLE_DEV_GEO === "true") {
       country = "IN" // Default to India for local testing based on user persona
       city = "New Delhi"
     }
@@ -276,12 +243,14 @@ export async function POST(request: NextRequest) {
         where: { tenantId: form.tenantId, type: paymentGateway, active: true }
       });
       if (!integration) {
-        console.error(`[Submit Error] Payment gateway ${paymentGateway} is not configured`);
+        logger.error(`[Submit Error] Payment gateway ${paymentGateway} is not configured`);
         return NextResponse.json({ error: `${paymentGateway} is not configured for this workspace` }, { status: 400, headers: corsHeaders });
       }
 
       if (paymentGateway === "stripe") {
-        const config = integration.config as any;
+        let config = {} as any
+        try { config = JSON.parse(decrypt(integration.config as string)) }
+        catch (e) { config = integration.config as any }
         if (!config.secretKey) return NextResponse.json({ error: "Stripe secret key missing" }, { status: 400, headers: corsHeaders });
 
         const appUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
@@ -313,7 +282,9 @@ export async function POST(request: NextRequest) {
         paymentId = data.id;
         checkoutUrl = data.url;
       } else if (paymentGateway === "razorpay") {
-        const config = integration.config as any;
+        let config = {} as any
+        try { config = JSON.parse(decrypt(integration.config as string)) }
+        catch (e) { config = integration.config as any }
         if (!config.keyId || !config.keySecret) return NextResponse.json({ error: "Razorpay keys missing" }, { status: 400, headers: corsHeaders });
         
         const res = await fetch("https://api.razorpay.com/v1/orders", {
@@ -370,53 +341,68 @@ export async function POST(request: NextRequest) {
     })
 
     if (!paymentField) {
-      // Run automation rules — best-effort
       const appUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
-      applyAutomationRules(form.tenantId, submission.id, cleanData, {
-        country,
-        device: parseDevice(userAgent),
-        source: referrer,
-      }, {
-        formName: form.name,
-        formId: form.id,
-        dashboardUrl: `${appUrl}/submissions`
-      }).catch((e) => console.error("Automation error:", e))
+      
+      // Enqueue Automation rules
+      await submissionQueue.add('automation-job', {
+        type: 'automation',
+        data: {
+          tenantId: form.tenantId,
+          submissionId: submission.id,
+          payload: cleanData,
+          meta: { country, device: parseDevice(userAgent), source: referrer },
+          formInfo: { formName: form.name, formId: form.id, dashboardUrl: `${appUrl}/submissions` }
+        }
+      }, { attempts: 3, backoff: { type: 'exponential', delay: 1000 } })
 
-      // Fire webhooks — best-effort
-      fireWebhooks(form.tenantId, "submission.created", {
-        formId: form.id,
-        submissionId: submission.id,
-        formName: form.name,
-        dashboardUrl: `${appUrl}/submissions`,
-        payload: cleanData,
-        meta: {
-          country,
-          device: parseDevice(userAgent),
-          source: referrer,
-        },
-      }).catch((e) => console.error("Webhook error:", e))
+      // Enqueue standard Webhooks
+      await submissionQueue.add('webhook-job', {
+        type: 'webhook',
+        data: {
+          tenantId: form.tenantId,
+          webhookData: {
+            formId: form.id,
+            submissionId: submission.id,
+            formName: form.name,
+            dashboardUrl: `${appUrl}/submissions`,
+            payload: cleanData,
+            meta: { country, device: parseDevice(userAgent), source: referrer },
+          }
+        }
+      }, { attempts: 3, backoff: { type: 'exponential', delay: 1000 } })
 
-      // Fire advanced Developer Webhooks (HMAC signed)
-      triggerWebhooks(form.tenantId, "form.submitted", {
-        formId: form.id,
-        submissionId: submission.id,
-        formName: form.name,
-        payload: cleanData,
-        createdAt: submission.createdAt
-      }).catch((e) => console.error("Webhook error:", e))
+      // Enqueue advanced Developer Webhooks (HMAC signed)
+      await submissionQueue.add('developer-webhook-job', {
+        type: 'developer-webhook',
+        data: {
+          tenantId: form.tenantId,
+          devWebhookData: {
+            formId: form.id,
+            submissionId: submission.id,
+            formName: form.name,
+            payload: cleanData,
+            createdAt: submission.createdAt
+          }
+        }
+      }, { attempts: 5, backoff: { type: 'exponential', delay: 1000 } })
 
-      // Send email notification to form owner — best-effort
+      // Enqueue email notification to form owner
       const ownerMember = form.tenant?.members?.[0]
       if (ownerMember?.user?.email) {
-        sendSubmissionNotification({
-          toEmail: ownerMember.user.email,
-          toName: ownerMember.user.name,
-          formName: form.name,
-          submissionId: submission.id,
-          fields: cleanData,
-          submittedAt: submission.createdAt,
-          dashboardUrl: `${appUrl}/submissions`,
-        }).catch((e) => console.error("Email notification error:", e))
+        await submissionQueue.add('email-job', {
+          type: 'email-notification',
+          data: {
+            emailData: {
+              toEmail: ownerMember.user.email,
+              toName: ownerMember.user.name,
+              formName: form.name,
+              submissionId: submission.id,
+              fields: cleanData,
+              submittedAt: submission.createdAt,
+              dashboardUrl: `${appUrl}/submissions`,
+            }
+          }
+        }, { attempts: 3, backoff: { type: 'exponential', delay: 1000 } })
       }
     }
 
@@ -431,7 +417,7 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: corsHeaders }
     )
   } catch (error: any) {
-    console.error("Submission error:", error)
+    logger.error("Submission error:", error)
     return NextResponse.json(
       { error: "An internal server error occurred while processing the submission" },
       { status: 500, headers: { "Access-Control-Allow-Origin": "*" } }

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
@@ -79,7 +80,7 @@ export async function GET(
       headers: corsHeaders,
     })
   } catch (error) {
-    console.error("Embed API Error:", error)
+    logger.error("Embed API Error:", error)
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500, headers: corsHeaders }

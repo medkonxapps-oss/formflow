@@ -286,7 +286,7 @@ export default function IntegrationsPage() {
                           : openConnectDialog(integration)
                       }
                     >
-                      {integration.connected ? "Edit" : "Connect"}
+                      {integration.connected ? "Disconnect" : "Connect"}
                     </Button>
                   </div>
                 </div>

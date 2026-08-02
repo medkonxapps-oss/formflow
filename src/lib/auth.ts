@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 import Credentials from "next-auth/providers/credentials"
@@ -48,9 +49,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         },
       },
       profile(profile) {
-        console.log("================= GOOGLE OAUTH PROFILE =================")
-        console.log(profile)
-        console.log("========================================================")
+        if (process.env.NODE_ENV === "development") {
+          logger.info("================= GOOGLE OAUTH PROFILE =================")
+          logger.info(profile)
+          logger.info("========================================================")
+        }
         return {
           id: profile.sub,
           name: profile.name,

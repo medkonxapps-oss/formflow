@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 ﻿import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 import prisma from "@/lib/prisma"
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET)
   } catch (err: any) {
-    console.error(`Webhook signature verification failed: ${err.message}`)
+    logger.error(`Webhook signature verification failed: ${err.message}`)
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 })
   }
 
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
           data: { plan: planKey },
         })
 
-        console.log(`âœ… Tenant ${tenantId} upgraded to ${planKey}`)
+        logger.info(`âœ… Tenant ${tenantId} upgraded to ${planKey}`)
         break
       }
 
@@ -133,7 +134,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ received: true })
   } catch (error) {
-    console.error("Stripe Webhook Error:", error)
+    logger.error("Stripe Webhook Error:", error)
     return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 })
   }
 }

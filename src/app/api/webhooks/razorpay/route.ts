@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay"
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
               currentPeriodEnd: nextMonth,
             },
           })
-          console.log(`✅ Webhook: Tenant ${tenantId} upgraded to ${planKey}`)
+          logger.info(`✅ Webhook: Tenant ${tenantId} upgraded to ${planKey}`)
         }
         break
       }
@@ -80,12 +81,12 @@ export async function POST(request: NextRequest) {
       }
 
       default:
-        console.log(`Unhandled Razorpay event: ${eventName}`)
+        logger.info(`Unhandled Razorpay event: ${eventName}`)
     }
 
     return NextResponse.json({ received: true })
   } catch (error) {
-    console.error("Razorpay webhook error:", error)
+    logger.error("Razorpay webhook error:", error)
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 })
   }
 }

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import crypto from "crypto"
 import prisma from "./prisma"
 
@@ -16,9 +17,6 @@ export async function triggerWebhooks(tenantId: string, event: WebhookEvent, dat
       where: {
         tenantId,
         active: true,
-        events: {
-          array_contains: event, // Note: For Postgres Jsonb array_contains might need raw query if using older Prisma, but let's use string-based checking for simplicity if needed. Actually prisma JSON filter `path` or `array_contains` works in modern Prisma. We'll fetch all and filter in JS to be safe.
-        },
       },
     })
 
@@ -82,6 +80,6 @@ export async function triggerWebhooks(tenantId: string, event: WebhookEvent, dat
       })
     )
   } catch (error) {
-    console.error("Failed to trigger webhooks:", error)
+    logger.error("Failed to trigger webhooks:", error)
   }
 }

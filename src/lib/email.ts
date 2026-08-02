@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { Resend } from "resend"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
@@ -16,7 +17,7 @@ export async function sendSubmissionNotification(payload: SubmissionEmailPayload
   if (!resend) {
     // Resend not configured — skip silently, log in dev
     if (process.env.NODE_ENV === "development") {
-      console.log("[email] RESEND_API_KEY not set — skipping notification email for submission", payload.submissionId)
+      logger.info("[email] RESEND_API_KEY not set — skipping notification email for submission", payload.submissionId)
     }
     return
   }

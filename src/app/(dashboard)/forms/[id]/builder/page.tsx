@@ -1595,7 +1595,7 @@ export default function FormBuilderPage() {
                     { id: "notifications", label: "Notify" },
                     { id: "limits",        label: "Limits" },
                   ] as { id: typeof formSettingsTab; label: string }[]).map(t => (
-                    <button key={t.id} onClick={() => setFormSettingsTab(t.id)}
+                    <button key={t.id} onClick={() => setFormSettingsTab(t.id as any)}
                       className={cn("flex-1 py-2 text-[11px] font-medium transition-colors relative whitespace-nowrap min-w-[52px]",
                         formSettingsTab === t.id ? "text-primary border-b-2 border-primary -mb-px" : "text-muted-foreground hover:text-foreground"
                       )}>
@@ -1664,6 +1664,8 @@ export default function FormBuilderPage() {
                       </div>
                     </>
                   )}
+
+
 
                   {/* Theme */}
                   {formSettingsTab === "theme" && (
@@ -2118,6 +2120,7 @@ export default function FormBuilderPage() {
                     <span>This form is not published yet. Publish it first so the embed can load.</span>
                   </div>
                 )}
+
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Embed method</p>
                   <div className="flex gap-1.5 bg-background rounded-[8px] p-1 border border-border">

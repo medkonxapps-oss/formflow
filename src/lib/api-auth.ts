@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server"
 import prisma from "@/lib/prisma"
 
+import crypto from "crypto"
+
 /**
  * Validates a Bearer API key from the Authorization header.
  * Returns tenantId if valid, null otherwise.
@@ -12,8 +14,10 @@ export async function validateApiKey(request: NextRequest): Promise<string | nul
   const key = auth.slice(7).trim()
   if (!key) return null
 
+  const hashedKey = crypto.createHash("sha256").update(key).digest("hex")
+
   const apiKey = await prisma.apiKey.findUnique({
-    where: { key },
+    where: { key: hashedKey },
     select: { tenantId: true, id: true },
   })
   if (!apiKey) return null

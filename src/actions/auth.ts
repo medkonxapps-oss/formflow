@@ -1,4 +1,5 @@
 "use server"
+import { logger } from "@/lib/logger"
 
 import prisma from "@/lib/prisma"
 import bcrypt from "bcryptjs"
@@ -107,12 +108,12 @@ export async function requestPasswordReset(email: string) {
     })
     
     if (error) {
-      console.error("Resend error:", error)
+      logger.error("Resend error:", error)
       return { error: "Failed to send reset email. " + error.message }
     }
   } else {
     // Dev fallback — log to console
-    console.log(`[dev] Password reset link for ${cleanEmail}:\n${resetUrl}`)
+    logger.info(`[dev] Password reset link for ${cleanEmail}:\n${resetUrl}`)
   }
 
   return { success: true }

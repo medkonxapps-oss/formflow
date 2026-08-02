@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(notifications)
   } catch (error) {
-    console.error("Failed to fetch notifications", error)
+    logger.error("Failed to fetch notifications", error)
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
   }
 }
@@ -85,7 +86,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Failed to mark notifications as read", error)
+    logger.error("Failed to mark notifications as read", error)
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
   }
 }

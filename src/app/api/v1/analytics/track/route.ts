@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { status: 200, headers: corsHeaders })
   } catch (error: any) {
-    console.error("[ANALYTICS_TRACK]", error)
+    logger.error("[ANALYTICS_TRACK]", error)
     return NextResponse.json({ error: "Failed to track analytics" }, { status: 500, headers: corsHeaders })
   }
 }

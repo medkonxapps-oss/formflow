@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: any) {
-    console.error("Razorpay order creation error:", error)
+    logger.error("Razorpay order creation error:", error)
     return NextResponse.json(
       { error: "Failed to create order" },
       { status: 500 }

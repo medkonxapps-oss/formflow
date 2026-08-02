@@ -58,6 +58,32 @@ export default async function PublicFormPage({
   // A/B Testing Random Assignment (50/50 split)
   const variant = form.abTestEnabled ? (Math.random() > 0.5 ? "B" : "A") : "A"
 
+  const settings = (form as any).settings || {}
+
+  const FormEmbed = (
+    <>
+      <div id={`formflow-${form.id}`}></div>
+      <Script src={`${appUrl}/embed.js?v=${Date.now()}`} strategy="afterInteractive" />
+      <Script
+        id="formflow-init"
+        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{
+          __html: `
+            (function init() {
+              if (window.FormFlow) {
+                window.FormFlow.init({ formId: ${JSON.stringify(form.id)}, variant: ${JSON.stringify(variant)} });
+              } else {
+                setTimeout(init, 50);
+              }
+            })();
+          `,
+        }}
+      />
+    </>
+  )
+
+
+
   return (
     <div className="page-container">
       <style>{`
@@ -105,23 +131,7 @@ export default async function PublicFormPage({
         <div className="badge">
           {form.status === "published" ? "● Live" : "○ Draft"}
         </div>
-        <div id={`formflow-${form.id}`}></div>
-        <Script src={`${appUrl}/embed.js?v=${Date.now()}`} strategy="afterInteractive" />
-        <Script
-          id="formflow-init"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function init() {
-                if (window.FormFlow) {
-                  window.FormFlow.init({ formId: ${JSON.stringify(form.id)}, variant: ${JSON.stringify(variant)} });
-                } else {
-                  setTimeout(init, 50);
-                }
-              })();
-            `,
-          }}
-        />
+        {FormEmbed}
       </div>
       {showBranding && (
         <p className="brand">

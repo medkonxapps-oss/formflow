@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
@@ -56,10 +57,10 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    console.log(`✅ Tenant ${tenantId} upgraded to ${planKey} via Razorpay`)
+    logger.info(`✅ Tenant ${tenantId} upgraded to ${planKey} via Razorpay`)
     return NextResponse.json({ success: true, plan: planKey })
   } catch (error) {
-    console.error("Plan upgrade error:", error)
+    logger.error("Plan upgrade error:", error)
     return NextResponse.json({ error: "Failed to upgrade plan" }, { status: 500 })
   }
 }

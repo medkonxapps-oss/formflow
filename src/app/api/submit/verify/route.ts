@@ -1,4 +1,6 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server";
+import { decrypt } from "@/lib/encryption";
 import prisma from "@/lib/prisma";
 import { applyAutomationRules, fireWebhooks } from "@/lib/automation";
 import { sendSubmissionNotification } from "@/lib/email";
@@ -39,7 +41,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Stripe integration missing" }, { status: 400 });
       }
 
-      const config = integration.config as any;
+      let config = {} as any;
+      try { config = JSON.parse(decrypt(integration.config as string)); }
+      catch (e) { config = integration.config as any; }
       const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}`, {
         headers: {
           Authorization: `Bearer ${config.secretKey}`,
@@ -66,7 +70,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Razorpay integration missing" }, { status: 400 });
       }
 
-      const config = integration.config as any;
+      let config = {} as any;
+      try { config = JSON.parse(decrypt(integration.config as string)); }
+      catch (e) { config = integration.config as any; }
       const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
         headers: {
           Authorization: `Basic ${Buffer.from(config.keyId + ":" + config.keySecret).toString("base64")}`,
@@ -102,7 +108,7 @@ export async function POST(request: NextRequest) {
       formName: form.name,
       formId: form.id,
       dashboardUrl: `${appUrl}/submissions`
-    }).catch((e) => console.error("Automation error:", e));
+    }).catch((e) => logger.error("Automation error:", e));
 
     fireWebhooks(form.tenantId, "submission.created", {
       formId: form.id,
@@ -115,7 +121,7 @@ export async function POST(request: NextRequest) {
         device: submission.device,
         source: submission.source,
       },
-    }).catch((e) => console.error("Webhook error:", e));
+    }).catch((e) => logger.error("Webhook error:", e));
 
     const ownerMember = form.tenant?.members?.[0];
     if (ownerMember?.user?.email) {
@@ -127,12 +133,12 @@ export async function POST(request: NextRequest) {
         fields: submission.payload as Record<string, any>,
         submittedAt: submission.createdAt,
         dashboardUrl: `${appUrl}/submissions`,
-      }).catch((e) => console.error("Email notification error:", e));
+      }).catch((e) => logger.error("Email notification error:", e));
     }
 
     return NextResponse.json({ success: true, submission });
   } catch (error) {
-    console.error("Payment verification error:", error);
+    logger.error("Payment verification error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

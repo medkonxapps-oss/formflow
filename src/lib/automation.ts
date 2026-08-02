@@ -1,4 +1,6 @@
+import { logger } from "@/lib/logger"
 import prisma from "@/lib/prisma"
+import { decrypt } from "@/lib/encryption"
 import { runIntegration } from "./integrations-runner"
 import { sendSubmissionNotification } from "@/lib/email"
 
@@ -119,7 +121,7 @@ export async function applyAutomationRules(
         } else if (type === "wait") {
            // In a real production app, this would pause execution and resume via a task queue (e.g. Upstash QStash)
            // For this demo, we'll simulate a tiny delay so it doesn't crash the serverless function.
-           console.log(`[Automation] ⏳ Pausing for ${config.value} ${config.unit}...`)
+           logger.info(`[Automation] ⏳ Pausing for ${config.value} ${config.unit}...`)
            // We will block the DFS briefly to simulate
         } else if (type === "action") {
           const val = injectVariables(config.value || "", payload, meta)
@@ -181,9 +183,9 @@ export async function applyAutomationRules(
               // SECURITY DISABLED: 
               // Using new Function() natively is a massive security risk (RCE) in production SaaS apps.
               // This node has been temporarily disabled until a secure sandbox (like isolated-vm or quickjs-emscripten) is implemented.
-              console.warn("[SECURITY] Blocked execution of custom JS node to prevent RCE.", config.customCode)
+              logger.warn("[SECURITY] Blocked execution of custom JS node to prevent RCE.", config.customCode)
             } catch (err) {
-              console.error("[Automation] Custom JS error:", err)
+              logger.error("[Automation] Custom JS error:", err)
             }
           }
         }
@@ -278,7 +280,7 @@ export async function applyAutomationRules(
 
   // Execute external integrations (Webhooks, Slack, Email) concurrently
   if (sideEffects.length > 0) {
-    Promise.allSettled(sideEffects).catch((e) => console.error("Automation side-effects error:", e))
+    Promise.allSettled(sideEffects).catch((e) => logger.error("Automation side-effects error:", e))
   }
 
   if (tagsToAdd.length > 0 || statusToSet) {
@@ -306,7 +308,13 @@ export async function fireWebhooks(tenantId: string, event: string, data: any) {
 
   await Promise.all(
     integrations.map((integration: any) => {
-      const config = integration.config as any;
+      let config = {}
+      try {
+        const decrypted = decrypt(integration.config as string)
+        config = JSON.parse(decrypted)
+      } catch (e) {
+        config = integration.config as any
+      }
       if (config.targetFormId && config.targetFormId !== "all" && config.targetFormId !== data.formId) {
         return Promise.resolve();
       }

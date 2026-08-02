@@ -1,4 +1,5 @@
 "use server"
+import { logger } from "@/lib/logger"
 
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
@@ -152,7 +153,7 @@ export async function transferOwnership(targetEmail: string) {
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   const transferLink = `${appUrl}/accept-transfer?token=${token}`
-  console.log(`\n\n=== WORKSPACE TRANSFER LINK ===\n${transferLink}\n================================\n\n`)
+  logger.info(`\n\n=== WORKSPACE TRANSFER LINK ===\n${transferLink}\n================================\n\n`)
 
   return { link: transferLink }
 }

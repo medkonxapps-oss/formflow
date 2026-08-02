@@ -32,6 +32,7 @@ model Tenant {
   analytics      FormAnalytics[]
   transferTokens WorkspaceTransferToken[]
   webhooks       Webhook[]
+  auditLogs      AuditLog[]
 }
 
 model User {
@@ -42,6 +43,8 @@ model User {
   avatarUrl     String?
   timezone      String    @default("UTC")
   emailVerified DateTime?
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -183,6 +186,9 @@ model Submission {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   form   Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([formId, createdAt])
+  @@index([tenantId, createdAt])
 }
 
 // ─── Form Analytics ──────────────────────────────────────────────
@@ -272,6 +278,7 @@ model ApiKey {
   tenantId  String
   name      String    @default("Default")
   key       String    @unique
+  keyHash   String?   @unique
   prefix    String // first 8 chars for display "ff_live_..."
   type      String    @default("live") // live, test
   lastUsed  DateTime?
@@ -326,4 +333,20 @@ model WebhookDelivery {
   createdAt    DateTime @default(now())
 
   webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+}
+
+// ─── Audit Logs ────────────────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String?
+  action    String   // e.g. "member.added", "apikey.created"
+  resource  String?  // e.g. "ApiKey_123"
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@index([tenantId, createdAt])
 }

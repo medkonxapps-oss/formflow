@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
@@ -37,7 +38,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Failed to mark notification as read", error)
+    logger.error("Failed to mark notification as read", error)
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
   }
 }

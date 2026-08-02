@@ -686,8 +686,33 @@
         if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='Submitting…';}
         var fd=new FormData(form);fd.delete('_hp');
         var data={};
+        var fileUploadPromises = [];
+        
         for (var pair of fd.entries()) {
            var k = pair[0], v = pair[1];
+           
+           if (v instanceof File && v.name && v.size > 0) {
+             // It's a file upload, queue it
+             (function(key, fileObj) {
+               var uploadFd = new FormData();
+               uploadFd.append('file', fileObj);
+               uploadFd.append('formId', config.id);
+               
+               var p = fetch(`${host}/api/upload`, {
+                 method: 'POST',
+                 body: uploadFd
+               }).then(res => res.json()).then(resData => {
+                 if (!resData.success) throw new Error(resData.error || 'Upload failed');
+                 return { key: key, url: resData.url, isArray: key.endsWith('[]') };
+               });
+               fileUploadPromises.push(p);
+             })(k, v);
+             continue;
+           } else if (v instanceof File) {
+             // Empty file input, ignore
+             continue;
+           }
+
            if (k.endsWith('[]')) {
              k = k.slice(0, -2);
              if (!data[k]) data[k] = [];
@@ -698,6 +723,22 @@
         }
         try {
           var timeToComplete = this.startedAt ? Math.floor((Date.now() - this.startedAt) / 1000) : 0;
+          // Wait for all file uploads to complete
+          if (fileUploadPromises.length > 0) {
+            if(submitBtn) submitBtn.textContent = 'Uploading files...';
+            var uploadedFiles = await Promise.all(fileUploadPromises);
+            uploadedFiles.forEach(function(uf) {
+               var k = uf.isArray ? uf.key.slice(0, -2) : uf.key;
+               if (uf.isArray) {
+                 if (!data[k]) data[k] = [];
+                 data[k].push(uf.url);
+               } else {
+                 data[k] = uf.url;
+               }
+            });
+            if(submitBtn) submitBtn.textContent = 'Submitting...';
+          }
+
           var payload = { 
             formId: config.id, 
             data, 
