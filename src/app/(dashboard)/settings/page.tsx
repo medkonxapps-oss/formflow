@@ -11,11 +11,11 @@ import { useToast } from "@/hooks/use-toast"
 import { useSession } from "next-auth/react"
 import {
   getWorkspace, updateWorkspace, updateProfile, updateCustomDomain,
-  getApiKeys, createApiKey, revokeApiKey
+  getApiKeys, createApiKey, revokeApiKey, getSecuritySettings
 } from "@/actions/settings"
 import { getWebhooks, createWebhook, deleteWebhook, toggleWebhook } from "@/actions/webhooks"
 import { listMyWorkspaces, createWorkspace, transferOwnership } from "@/actions/workspace"
-import { Save, Loader2, Key, Copy, Trash2, Check, User, Plus, Building2, ArrowRightLeft, Crown } from "lucide-react"
+import { Save, Loader2, Key, Copy, Trash2, Check, User, Plus, Building2, ArrowRightLeft, Crown, ShieldAlert, ShieldCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export default function SettingsPage() {
@@ -34,6 +34,7 @@ export default function SettingsPage() {
       <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="mb-4">
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="workspaces">All Workspaces</TabsTrigger>
           <TabsTrigger value="api">API Keys</TabsTrigger>
@@ -43,6 +44,9 @@ export default function SettingsPage() {
         
         <TabsContent value="profile">
           <ProfileTab session={session} />
+        </TabsContent>
+        <TabsContent value="security">
+          <SecurityTab />
         </TabsContent>
         <TabsContent value="workspace">
           <WorkspaceTab />
@@ -120,6 +124,148 @@ function ProfileTab({ session }: { session: any }) {
             {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function SecurityTab() {
+  const [enabled, setEnabled] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [setupMode, setSetupMode] = useState(false)
+  const [qrUri, setQrUri] = useState("")
+  const [secret, setSecret] = useState("")
+  const [code, setCode] = useState("")
+  const [verifyLoading, setVerifyLoading] = useState(false)
+  const { addToast } = useToast()
+
+  useEffect(() => {
+    getSecuritySettings().then(res => {
+      if (res) setEnabled(res.twoFactorEnabled)
+      setLoading(false)
+    })
+  }, [])
+
+  const handleStartSetup = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch("/api/2fa/generate", { method: "POST" })
+      const data = await res.json()
+      if (data.success) {
+        setQrUri(data.uri)
+        setSecret(data.secret)
+        setSetupMode(true)
+      } else {
+        addToast({ type: "error", title: "Failed to generate 2FA setup" })
+      }
+    } catch (e) {
+      addToast({ type: "error", title: "An error occurred" })
+    }
+    setLoading(false)
+  }
+
+  const handleVerify = async () => {
+    setVerifyLoading(true)
+    try {
+      const res = await fetch("/api/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      })
+      const data = await res.json()
+      if (data.success) {
+        setEnabled(true)
+        setSetupMode(false)
+        setCode("")
+        addToast({ type: "success", title: "Two-Factor Authentication enabled!" })
+      } else {
+        addToast({ type: "error", title: data.error || "Invalid verification code" })
+      }
+    } catch (e) {
+      addToast({ type: "error", title: "An error occurred" })
+    }
+    setVerifyLoading(false)
+  }
+
+  const handleDisable = async () => {
+    if (!confirm("Are you sure you want to disable 2FA? This will reduce your account security.")) return
+    setLoading(true)
+    try {
+      const res = await fetch("/api/2fa/verify", { method: "DELETE" })
+      const data = await res.json()
+      if (data.success) {
+        setEnabled(false)
+        addToast({ type: "success", title: "Two-Factor Authentication disabled." })
+      }
+    } catch (e) {
+      addToast({ type: "error", title: "An error occurred" })
+    }
+    setLoading(false)
+  }
+
+  if (loading && !setupMode) return <div className="text-sm text-muted-foreground">Loading...</div>
+
+  return (
+    <Card>
+      <CardContent className="p-6 space-y-6">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            {enabled ? <ShieldCheck className="w-5 h-5 text-success" /> : <ShieldAlert className="w-5 h-5 text-muted-foreground" />}
+            Two-Factor Authentication
+          </h2>
+          <p className="text-[13px] text-muted-foreground mt-1">
+            Add an extra layer of security to your account by requiring a verification code when signing in.
+          </p>
+        </div>
+
+        {enabled ? (
+          <div className="flex items-center justify-between border border-border p-4 rounded-md bg-accent-soft">
+            <div className="text-sm text-success font-medium flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-success"></div>
+              2FA is currently enabled
+            </div>
+            <Button variant="outline" size="sm" onClick={handleDisable} disabled={loading}>
+              Disable 2FA
+            </Button>
+          </div>
+        ) : !setupMode ? (
+          <div className="pt-2">
+            <Button onClick={handleStartSetup} disabled={loading}>
+              Setup 2FA
+            </Button>
+          </div>
+        ) : (
+          <div className="border border-border p-5 rounded-md space-y-4">
+            <h3 className="font-semibold text-sm">Scan this QR Code</h3>
+            <p className="text-xs text-muted-foreground">
+              Use Google Authenticator, Authy, or your preferred TOTP app to scan the code below.
+            </p>
+            <div className="bg-white p-2 inline-block rounded-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrUri)}`} alt="2FA QR Code" width={160} height={160} />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Or enter this code manually:</p>
+              <code className="bg-accent-soft px-2 py-1 rounded text-sm font-mono">{secret}</code>
+            </div>
+            <div className="pt-4 border-t border-border max-w-sm space-y-2">
+              <Label htmlFor="verify-code">Verify Code</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="verify-code" 
+                  value={code} 
+                  onChange={e => setCode(e.target.value)} 
+                  placeholder="123456" 
+                  maxLength={6} 
+                />
+                <Button onClick={handleVerify} disabled={verifyLoading || code.length !== 6}>
+                  {verifyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify"}
+                </Button>
+                <Button variant="ghost" onClick={() => setSetupMode(false)}>Cancel</Button>
+              </div>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

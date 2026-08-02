@@ -54,6 +54,16 @@ export async function updateProfile(input: { name: string }) {
   revalidatePath("/settings")
 }
 
+export async function getSecuritySettings() {
+  const session = await auth()
+  if (!session?.user?.id) redirect("/login")
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { twoFactorEnabled: true }
+  })
+  return user ? { twoFactorEnabled: user.twoFactorEnabled } : null
+}
+
 export async function getWorkspaceUsage() {
   const { tenantId } = await requireActiveTenant()
   const [formCount, submissionCount] = await Promise.all([

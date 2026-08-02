@@ -21,7 +21,9 @@ const GoogleIcon = () => (
 function LoginForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [totp, setTotp] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [requires2FA, setRequires2FA] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -39,9 +41,24 @@ function LoginForm() {
       return
     }
     setLoading(true)
-    const res = await signIn("credentials", { email, password, redirect: false })
+    const res = await signIn("credentials", { 
+      email, 
+      password, 
+      totp: requires2FA ? totp : undefined, 
+      redirect: false 
+    })
     setLoading(false)
+    
     if (res?.error) {
+      if (res.error === "2FA_REQUIRED" || res.error.includes("2FA_REQUIRED")) {
+        setRequires2FA(true)
+        setError("")
+        return
+      } else if (res.error === "INVALID_2FA" || res.error.includes("INVALID_2FA")) {
+        setRequires2FA(true)
+        setError("Invalid 2FA code. Please try again.")
+        return
+      }
       setError("Invalid email or password.")
       return
     }
@@ -123,16 +140,34 @@ function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               className="pr-10"
               autoComplete="current-password"
+              disabled={requires2FA}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              disabled={requires2FA}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
         </div>
+
+        {requires2FA && (
+          <div className="space-y-1.5 animate-in slide-in-from-top-2 fade-in">
+            <Label htmlFor="totp">Authenticator Code (2FA)</Label>
+            <Input
+              id="totp"
+              type="text"
+              placeholder="123456"
+              value={totp}
+              onChange={(e) => setTotp(e.target.value)}
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+            />
+          </div>
+        )}
         <Button className="w-full" type="submit" disabled={loading}>
           {loading ? "Signing in..." : "Sign in"}
         </Button>

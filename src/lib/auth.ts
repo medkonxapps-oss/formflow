@@ -5,6 +5,7 @@ import Credentials from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import prisma from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { verifyTOTP } from "@/lib/totp"
 
 // Slugify a workspace name into a URL-safe, unique tenant slug
 async function makeUniqueTenantSlug(base: string) {
@@ -67,6 +68,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        totp: { label: "2FA Code", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -88,6 +90,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!isValid) {
           return null
+        }
+
+        // 2FA Enforcement
+        if (user.twoFactorEnabled && user.twoFactorSecret) {
+          const totpCode = credentials.totp as string
+          if (!totpCode || totpCode.trim() === "") {
+            throw new Error("2FA_REQUIRED") // Custom error string we can parse on the client
+          }
+          const isTotpValid = verifyTOTP(totpCode, user.twoFactorSecret)
+          if (!isTotpValid) {
+            throw new Error("INVALID_2FA")
+          }
         }
 
         return user
