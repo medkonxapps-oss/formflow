@@ -169,6 +169,11 @@ export async function unpublishForm(formId: string) {
 export async function duplicateForm(formId: string) {
   const { tenantId } = await requireActiveTenant()
 
+  const limitCheck = await checkFormCreationLimit(tenantId)
+  if (!limitCheck.allowed) {
+    throw new Error(`Limit reached: You can only create ${limitCheck.limit} forms on the ${limitCheck.plan} plan. Please upgrade to create more.`)
+  }
+
   const original = await prisma.form.findFirst({
     where: { id: formId, tenantId },
   })

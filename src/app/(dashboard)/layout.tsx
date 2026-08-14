@@ -7,7 +7,7 @@ import { useSession, signOut } from "next-auth/react"
 import {
   LayoutDashboard, FileText, Inbox, BarChart3, Workflow,
   Blocks, CreditCard, Settings, Users, Code,
-  Search, LogOut, Menu, X, Sparkles,
+  Search, LogOut, Menu, X, Sparkles, Globe,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/toast"
@@ -19,6 +19,7 @@ import { WorkspaceSwitcher } from "@/components/workspace-switcher"
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, exact: true },
   { label: "Forms", href: "/forms", icon: FileText },
+  { label: "Pages", href: "/pages", icon: Globe },
   { label: "Templates", href: "/templates", icon: Sparkles },
   { label: "Submissions", href: "/submissions", icon: Inbox },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
@@ -59,6 +60,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const currentLabel = NAV_ITEMS.find((item) =>
     item.exact ? pathname === item.href : pathname?.startsWith(item.href)
   )?.label || "Dashboard"
+
+  // ── Full-page bypass: page editor takes over the entire screen ──────────
+  const isPageEditor = /\/pages\/[^/]+\/edit/.test(pathname || "")
+  if (isPageEditor) {
+    return (
+      <>
+        <Toaster />
+        {children}
+      </>
+    )
+  }
 
   return (
     <div className="bg-primary-gradient min-h-screen flex items-center justify-center p-4">

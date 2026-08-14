@@ -24,8 +24,8 @@ export async function getActiveTenantId(userId: string): Promise<string> {
 
   if (cookieTenantId) {
     // Verify the user is actually a member of this tenant (security check)
-    const membership = await prisma.tenantMember.findUnique({
-      where: { userId_tenantId: { userId, tenantId: cookieTenantId } },
+    const membership = await prisma.tenantMember.findFirst({
+      where: { userId, tenantId: cookieTenantId },
     })
     if (membership) return cookieTenantId
     // Cookie is stale/forged — fall through to default
@@ -48,8 +48,8 @@ export async function requireActiveTenant() {
 
   const tenantId = await getActiveTenantId(userId)
 
-  const membership = await prisma.tenantMember.findUnique({
-    where: { userId_tenantId: { userId, tenantId } },
+  const membership = await prisma.tenantMember.findFirst({
+    where: { userId, tenantId },
   })
   if (!membership) throw new Error("No workspace access")
 

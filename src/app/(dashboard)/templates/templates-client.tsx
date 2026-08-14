@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { useTemplate } from "@/actions/templates"
 import { TEMPLATES, TEMPLATE_CATEGORIES, type Template } from "@/lib/templates"
 import {
-  Sparkles, Lock, ArrowRight, FileText, Loader2, X, Eye, icons
+  Sparkles, Lock, ArrowRight, FileText, Loader2, X, Eye, icons, Search
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -216,18 +217,26 @@ function PreviewModal({
   )
 }
 
-export default function TemplatesClient({ plan }: { plan: string }) {
+export default function TemplatesClient({ plan, limits }: { plan: string, limits?: any }) {
+  const [search, setSearch] = useState("")
   const [activeCategory, setActiveCategory] = useState("all")
   const [preview, setPreview] = useState<Template | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const { addToast } = useToast()
 
-  const filtered = activeCategory === "all"
-    ? TEMPLATES
-    : TEMPLATES.filter(t => t.category === activeCategory)
+  const filtered = TEMPLATES.filter(t => {
+    const matchesCategory = activeCategory === "all" || t.category === activeCategory
+    const matchesSearch = t.name.toLowerCase().includes(search.toLowerCase()) || 
+                          t.description.toLowerCase().includes(search.toLowerCase())
+    return matchesCategory && matchesSearch
+  })
 
   const handleUse = (template: Template) => {
+    if (limits && !limits.allowed) {
+      addToast({ type: "error", title: "Limit reached: Upgrade to create more forms from templates." })
+      return
+    }
     setBusyId(template.id)
     startTransition(async () => {
       try {
@@ -269,28 +278,39 @@ export default function TemplatesClient({ plan }: { plan: string }) {
         </div>
       )}
 
-      {/* Category Tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {TEMPLATE_CATEGORIES.map(cat => (
-          <button
-            key={cat.id}
-            onClick={() => setActiveCategory(cat.id)}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium transition-all",
-              activeCategory === cat.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-border-soft text-muted-foreground hover:bg-border-line hover:text-foreground"
-            )}
-          >
-            <DynamicIcon name={cat.emoji} className="w-3.5 h-3.5 mr-1" />
-            <span>{cat.label}</span>
-            {activeCategory !== cat.id && (
-              <span className="text-[10px] opacity-60">
-                {cat.id === "all" ? TEMPLATES.length : TEMPLATES.filter(t => t.category === cat.id).length}
-              </span>
-            )}
-          </button>
-        ))}
+      {/* Category Tabs & Search */}
+      <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+        <div className="flex gap-2 flex-wrap">
+          {TEMPLATE_CATEGORIES.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium transition-all",
+                activeCategory === cat.id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-border-soft text-muted-foreground hover:bg-border-line hover:text-foreground"
+              )}
+            >
+              <DynamicIcon name={cat.emoji} className="w-3.5 h-3.5 mr-1" />
+              <span>{cat.label}</span>
+              {activeCategory !== cat.id && (
+                <span className="text-[10px] opacity-60">
+                  {cat.id === "all" ? TEMPLATES.length : TEMPLATES.filter(t => t.category === cat.id).length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-[280px]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search templates..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 h-9"
+          />
+        </div>
       </div>
 
       {/* Template Grid */}

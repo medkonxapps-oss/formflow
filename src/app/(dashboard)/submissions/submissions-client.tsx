@@ -685,22 +685,42 @@ export default function SubmissionsClient({ initialSubmissions }: { initialSubmi
 
               {/* Meta */}
               <div className="space-y-2 border-t border-border pt-4">
-                <h4 className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Meta</h4>
-                <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-[12px] text-muted-foreground">
-                  {[
-                    ["Submitted", selected.createdAt ? new Date(selected.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : null],
-                    ["Source", selected.source],
-                    ["Country", selected.country],
-                    ["Device", selected.device],
-                    ["Browser", selected.browser],
-                    ["OS", selected.os],
-                    ["IP", selected.ip],
-                  ].map(([label, val]) => (
-                    <div key={label} className="col-span-2 sm:col-span-1 min-w-0">
-                      <span className="text-muted-foreground">{label}: </span>
-                      <span className={`break-all${label === "Submitted" ? " font-medium text-foreground" : ""}`}>{val || "—"}</span>
-                    </div>
-                  ))}
+                <h4 className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Metadata</h4>
+                <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-2">
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1">
+                    <span className="block font-medium text-foreground">Submitted</span>
+                    <span>{selected.createdAt ? new Date(selected.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Unknown"}</span>
+                  </div>
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1">
+                    <span className="block font-medium text-foreground">Device / OS</span>
+                    <span>{selected.device || "Unknown"} - {selected.os || "Unknown"}</span>
+                  </div>
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1">
+                    <span className="block font-medium text-foreground">Browser</span>
+                    <span>{selected.browser || "Unknown"}</span>
+                  </div>
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1">
+                    <span className="block font-medium text-foreground">Country</span>
+                    <span>
+                      {selected.country ? (
+                        (() => {
+                          try {
+                            return new Intl.DisplayNames(['en'], { type: 'region' }).of(selected.country) || selected.country
+                          } catch (e) {
+                            return selected.country
+                          }
+                        })()
+                      ) : "Unknown"}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1">
+                    <span className="block font-medium text-foreground">IP Address</span>
+                    <span>{selected.ip || "Unknown"}</span>
+                  </div>
+                  <div className="p-2 rounded-md bg-secondary/30 border border-border/50 col-span-2 sm:col-span-1 overflow-hidden">
+                    <span className="block font-medium text-foreground">Source URL</span>
+                    <span className="block truncate" title={selected.source || "Unknown"}>{selected.source || "Unknown"}</span>
+                  </div>
                 </div>
                 {(selected.utmSource || selected.utmMedium || selected.utmCampaign) && (
                   <div className="mt-2 pt-2 border-t border-border">

@@ -24,12 +24,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 })
   }
 
-  // Get tenant
+  // Get tenant (only owners may change the workspace's billing plan)
   const tenantMember = await prisma.tenantMember.findFirst({
-    where: { userId: session.user.id },
+    where: { userId: session.user.id, role: "owner" },
   })
   if (!tenantMember) {
-    return NextResponse.json({ error: "No workspace found" }, { status: 400 })
+    return NextResponse.json({ error: "No workspace found or not owner" }, { status: 400 })
   }
 
   try {

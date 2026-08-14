@@ -56,9 +56,11 @@ export async function GET(
       )
     }
 
-    if (form.status !== "published") {
+    // Note: we allow draft forms to load so builders can preview their pages
+    // before publishing the form. Only archived forms are blocked.
+    if (form.status === "archived") {
       return NextResponse.json(
-        { error: "Form is inactive" },
+        { error: "Form is archived" },
         { status: 403, headers: corsHeaders }
       )
     }
@@ -69,6 +71,7 @@ export async function GET(
     const config = {
       id: form.id,
       name: form.name,
+      status: form.status,
       fields: finalFields,
       settings: form.settings,
     }

@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-
-// Note: Replace this with your actual auth logic (e.g. auth() from Auth.js)
-// import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 
 export async function DELETE(request: NextRequest) {
   try {
-    // const session = await auth();
-    // if (!session?.user?.id) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const url = new URL(request.url);
     const tenantId = url.searchParams.get("tenantId");
@@ -19,19 +17,24 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Missing tenantId" }, { status: 400 });
     }
 
-    // Verify user has access to this tenant and is owner
-    // const member = await prisma.tenantMember.findUnique({
-    //   where: { userId_tenantId: { userId: session.user.id, tenantId } }
-    // });
-    // if (!member || member.role !== "owner") {
-    //   return NextResponse.json({ error: "Unauthorized or not owner" }, { status: 403 });
-    // }
+    // Verify the user is an owner of this tenant
+    const member = await prisma.tenantMember.findUnique({
+      where: { userId_tenantId: { userId: session.user.id, tenantId } }
+    });
+    if (!member || member.role !== "owner") {
+      return NextResponse.json({ error: "Unauthorized or not owner" }, { status: 403 });
+    }
 
-    // Log the deletion intent before deleting the tenant
-    // If the tenant is deleted, the cascade delete might remove this log depending on schema relation.
-    // In many audit systems, audit logs for deletion should be kept or stored centrally.
-    logger.info(`Tenant ${tenantId} deletion initiated by user`);
-    
+    logger.info(`Tenant ${tenantId} deletion initiated by user ${session.user.id}`);
+
+    await prisma.auditLog.create({
+      data: {
+        tenantId,
+        userId: session.user.id,
+        action: "tenant.deleted",
+      },
+    });
+
     // Perform full cascade deletion
     await prisma.tenant.delete({
       where: { id: tenantId }

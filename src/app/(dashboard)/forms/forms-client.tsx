@@ -84,15 +84,21 @@ function EmbedModal({
               </button>
             ))}
           </div>
-          <div className="relative rounded-[10px] bg-[#14161C] text-[#E7E9EE] p-4 font-mono text-[12px] leading-6 overflow-x-auto">
-            <button
-              onClick={copy}
-              className="absolute top-2 right-2 flex items-center gap-1 rounded-[6px] bg-[#22242C] border border-[#33353E] px-2 py-1 text-[11px] text-[#E7E9EE] hover:bg-[#2b2d36]"
-            >
-              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              {copied ? "Copied" : "Copy"}
-            </button>
-            <pre className="whitespace-pre-wrap">{snippets[mode]}</pre>
+          <div className="relative rounded-[10px] bg-[#14161C] border border-[#22242C]">
+            <div className="absolute top-2 right-2 z-10">
+              <button
+                onClick={copy}
+                className="flex items-center gap-1.5 rounded-[6px] bg-[#22242C] border border-[#33353E] px-2.5 py-1.5 text-[11px] font-medium text-[#E7E9EE] hover:bg-[#2b2d36] transition-colors shadow-sm"
+              >
+                {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <div className="overflow-x-auto p-4 pr-24">
+              <pre className="text-[#E7E9EE] font-mono text-[13px] leading-relaxed">
+                {snippets[mode]}
+              </pre>
+            </div>
           </div>
         </div>
       </DialogContent>
@@ -204,14 +210,14 @@ export default function FormsClient({
               <div>
                 <div className="flex justify-between gap-2 mb-1"><span className="text-muted-foreground">Forms</span> <span className="font-medium text-foreground">{limits.forms.current} / {limits.forms.limit > 9999 ? "∞" : limits.forms.limit}</span></div>
                 <div className="w-32 h-1.5 bg-background rounded-full overflow-hidden">
-                  <div className="h-full bg-primary" style={{ width: `${Math.min(100, (limits.forms.current / limits.forms.limit) * 100)}%` }} />
+                  <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.min(100, (limits.forms.current / limits.forms.limit) * 100)}%`, minWidth: limits.forms.current > 0 ? '6px' : '0' }} />
                 </div>
               </div>
               <div className="w-px h-6 bg-border" />
               <div>
-                <div className="flex justify-between gap-2 mb-1"><span className="text-muted-foreground">Submissions</span> <span className="font-medium text-foreground">{limits.submissions.current} / {limits.submissions.limit > 9999 ? "∞" : limits.submissions.limit}</span></div>
+                <div className="flex justify-between gap-2 mb-1"><span className="text-muted-foreground" title="Submissions limit resets monthly">Submissions/mo</span> <span className="font-medium text-foreground">{limits.submissions.current} / {limits.submissions.limit > 9999 ? "∞" : limits.submissions.limit}</span></div>
                 <div className="w-32 h-1.5 bg-background rounded-full overflow-hidden">
-                  <div className="h-full bg-success" style={{ width: `${Math.min(100, (limits.submissions.current / limits.submissions.limit) * 100)}%` }} />
+                  <div className="h-full bg-success rounded-full transition-all" style={{ width: `${Math.min(100, (limits.submissions.current / limits.submissions.limit) * 100)}%`, minWidth: limits.submissions.current > 0 ? '6px' : '0' }} />
                 </div>
               </div>
             </div>
@@ -321,7 +327,11 @@ export default function FormsClient({
                         <DropdownMenuItem onClick={() => setEmbedFor(form)}>
                           <Code className="w-4 h-4 mr-2" /> Get Embed Code
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDuplicate(form)}>
+                        <DropdownMenuItem 
+                          onClick={() => handleDuplicate(form)}
+                          disabled={limits ? !limits.forms.allowed : false}
+                          title={limits && !limits.forms.allowed ? "Limit reached - Upgrade to duplicate" : undefined}
+                        >
                           <Copy className="w-4 h-4 mr-2" /> Duplicate
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleArchiveToggle(form)}>

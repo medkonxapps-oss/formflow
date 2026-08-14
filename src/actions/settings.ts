@@ -82,7 +82,7 @@ export async function getApiKeys() {
   const { tenantId } = await requireActiveTenant()
   return prisma.apiKey.findMany({
     where: { tenantId },
-    select: { id: true, name: true, prefix: true, type: true, createdAt: true, lastUsedAt: true, active: true },
+    select: { id: true, name: true, prefix: true, type: true, createdAt: true, lastUsed: true },
     orderBy: { createdAt: "desc" },
   })
 }

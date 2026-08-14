@@ -1,6 +1,7 @@
 import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { getClientIp } from "@/lib/ip"
 
 // Shared utilities
 function parseDevice(ua: string): string {
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Form not found" }, { status: 404, headers: corsHeaders })
     }
 
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1"
+    const ip = getClientIp(request)
     const userAgent = request.headers.get("user-agent") || ""
     
     let country = request.headers.get("x-vercel-ip-country") || request.headers.get("cf-ipcountry") || null

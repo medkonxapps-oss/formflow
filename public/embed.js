@@ -69,16 +69,28 @@
 
     renderForm(config, host) {
       const { fields, settings } = config;
+      const fontFamily = settings.theme?.fontFamily || 'Inter';
+
+      let fontImport = '';
+      const genericFonts = ['System', 'Arial', 'Helvetica', 'Times New Roman', 'Courier New', 'Verdana', 'Georgia', 'Palatino', 'Garamond', 'Bookman', 'Comic Sans MS', 'Trebuchet MS', 'Arial Black', 'Impact'];
+      
+      // Load from Google Fonts if it's not a generic font and not a font stack (comma-separated)
+      if (!genericFonts.includes(fontFamily) && !fontFamily.includes(',')) {
+        const formattedFontName = fontFamily.replace(/\s+/g, '+');
+        fontImport = `@import url('https://fonts.googleapis.com/css2?family=${formattedFontName}:wght@400;500;600;700&display=swap');`;
+      }
 
       const styles = `
+        ${fontImport}
         :host {
           display: block;
-          font-family: var(--formflow-font, Inter, system-ui, -apple-system, sans-serif);
+          font-family: ${fontFamily === 'System' ? 'system-ui, -apple-system, sans-serif' : (fontFamily.includes(',') ? fontFamily : `"${fontFamily}", sans-serif`)};
           width: 100%;
           max-width: ${settings.width || '100%'};
           background-color: ${settings.theme?.backgroundColor || 'transparent'};
-          padding: ${settings.theme?.backgroundColor ? '24px' : '0'};
-          border-radius: ${settings.theme?.backgroundColor ? '12px' : '0'};
+          padding: ${settings.theme?.formPadding || (settings.theme?.backgroundColor ? '24px' : '0')};
+          margin: ${settings.theme?.formMargin || '0 auto'};
+          border-radius: ${settings.theme?.formRadius || (settings.theme?.backgroundColor ? '12px' : '0')};
         }
         * { box-sizing: border-box; }
         form {
@@ -100,8 +112,8 @@
         .ff-label { font-size: ${settings.theme?.labelSize || '13px'}; font-weight: 500; color: ${settings.theme?.labelColor || '#16181D'}; }
         .ff-required { color: #E5484D; margin-left: 2px; }
         .ff-input, select.ff-input {
-          width: 100%; height: 40px; border: ${settings.theme?.inputBorder || '1px solid #E5E7EB'}; border-radius: 8px;
-          padding: 0 12px; font-size: 14px; color: #16181D; background: #fff;
+          width: 100%; height: 40px; border: ${settings.theme?.inputBorder || '1px solid #E5E7EB'}; border-radius: ${settings.theme?.inputRadius || '8px'};
+          padding: 0 12px; font-size: 14px; color: ${settings.theme?.inputTextColor || '#16181D'}; background: ${settings.theme?.inputBackgroundColor || '#fff'};
           transition: all 0.2s; font-family: inherit;
           ${settings.theme?.inputShadow ? 'box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);' : ''}
         }
@@ -241,7 +253,8 @@
         var labelHtml = '';
         var noTopLabel = ['checkbox'].includes(f.type) || (f.style && f.style.hideLabel);
         if (!noTopLabel) {
-          labelHtml = `<label class="ff-label" for="${f.id}">${escapeHtml(f.label)}${f.required?'<span class="ff-required">*</span>':''}</label>`;
+          var lblStyle = f.style && f.style.labelColor ? ` style="color:${escapeHtml(f.style.labelColor)}"` : '';
+          labelHtml = `<label class="ff-label"${lblStyle} for="${f.id}">${escapeHtml(f.label)}${f.required?'<span class="ff-required">*</span>':''}</label>`;
         }
 
         var inner = '';

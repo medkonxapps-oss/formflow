@@ -1,0 +1,635 @@
+Created At: 2026-08-11T14:21:01Z
+Completed At: 2026-08-11T14:21:01Z
+File Path: `file:///e:/formflow-app/formflow-app/src/app/%28dashboard%29/pages/%5Bid%5D/edit/page-editor.tsx`
+Total Lines: 1808
+Total Bytes: 142081
+Showing lines 1100 to 1800
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1100:           <PropRow label="Gap between columns">
+1101:             <Input value={section.gap||"2rem"} onChange={e=>onUpdate({gap:e.target.value})} placeholder="e.g. 2rem, 32px" className="h-7 text-xs"/>
+1102:           </PropRow>
+1103:           
+1104:           <div className="mt-4 space-y-4">
+1105:             {[...Array(section.layout === "33-33-33" ? 3 : section.layout === "25-25-25-25" ? 4 : 2)].map((_, colIdx) => {
+1106:               const colKey = `col${colIdx+1}`;
+1107:               const colWidgets = section[colKey] || [];
+1108:               return (
+1109:                 <div key={colIdx} className="border border-border rounded-lg overflow-hidden">
+1110:                   <div className="bg-muted/50 px-3 py-2 border-b border-border flex items-center justify-between">
+1111:                     <p className="text-xs font-semibold">Column {colIdx+1}</p>
+1112:                     <select 
+1113:                       className="h-6 text-[10px] rounded border border-border bg-background px-1"
+1114:                       value=""
+1115:                       onChange={(e) => {
+1116:                         if (!e.target.value) return;
+1117:                         const wType = e.target.value;
+1118:                         const newWidget = { id: `w_${Date.now()}`, type: wType, 
+1119:                           ...(wType === 'atomic_heading' ? {heading:"New Heading", htmlTag:"h3"} : 
+1120:                               wType === 'atomic_text' ? {text:"Paragraph text..."} : 
+1121:                               wType === 'atomic_button' ? {label:"Click Me"} : 
+1122:                               wType === 'atomic_image' ? {imageUrl:"https://via.placeholder.com/400"} : 
+1123:                               {})
+1124:                         };
+1125:                         onUpdate({ [colKey]: [...colWidgets, newWidget] });
+1126:                       }}
+1127:                     >
+1128:                       <option value="">+ Add Widget</option>
+1129:                       <option value="atomic_heading">Heading</option>
+1130:                       <option value="atomic_text">Text</option>
+1131:                       <option value="atomic_image">Image</option>
+1132:                       <option value="atomic_button">Button</option>
+1133:                       <option value="atomic_divider">Divider</option>
+1134:                     </select>
+1135:                   </div>
+1136:                   <div className="p-2 space-y-2">
+1137:                     {colWidgets.length === 0 && <p className="text-[10px] text-muted-foreground text-center py-2">Empty column</p>}
+1138:                     {colWidgets.map((w: any, wIdx: number) => (
+1139:                       <div key={w.id || wIdx} className="bg-background border border-border rounded p-2 relative group/w">
+1140:                         <button onClick={() => {
+1141:                           const updated = [...colWidgets];
+1142:                           updated.splice(wIdx, 1);
+1143:                           onUpdate({ [colKey]: updated });
+1144:                         }} className="absolute top-1 right-1 text-red-500 opacity-0 group-hover/w:opacity-100"><Trash2 className="w-3 h-3"/></button>
+1145:                         <p className="text-[10px] font-bold mb-2 uppercase">{w.type.replace('atomic_','')}</p>
+1146:                         
+1147:                         {w.type === 'atomic_heading' && <Input value={w.heading||""} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, heading: e.target.value}; onUpdate({[colKey]: u})}} className="h-6 text-[10px]" />}
+1148:                         {w.type === 'atomic_text' && <Textarea value={w.text||""} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, text: e.target.value}; onUpdate({[colKey]: u})}} className="text-[10px] h-12" />}
+1149:                         {w.type === 'atomic_button' && <div className="flex gap-1"><Input value={w.label||""} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, label: e.target.value}; onUpdate({[colKey]: u})}} className="h-6 text-[10px]" placeholder="Label" /><Input value={w.href||""} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, href: e.target.value}; onUpdate({[colKey]: u})}} className="h-6 text-[10px]" placeholder="URL" /></div>}
+1150:                         {w.type === 'atomic_image' && <Input value={w.imageUrl||""} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, imageUrl: e.target.value}; onUpdate({[colKey]: u})}} className="h-6 text-[10px]" placeholder="Image URL" />}
+1151:                         {w.type === 'atomic_divider' && <input type="color" value={w.color||"#000"} onChange={e=>{const u=[...colWidgets]; u[wIdx]={...w, color: e.target.value}; onUpdate({[colKey]: u})}} className="w-full h-6" />}
+1152:                       </div>
+1153:                     ))}
+1154:                   </div>
+1155:                 </div>
+1156:               );
+1157:             })}
+1158:           </div>
+1159:         </>
+1160:       )}
+1161: 
+1162:       {/* ── LOGO WALL ── */}
+1163:       {section.type === "logo_wall" && (<>
+1164:         <PropRow label="Section Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1165:         <div>
+1166:           <div className="flex items-center justify-between mb-1.5">
+1167:             <p className="prop-label">Logos</p>
+1168:             <Button variant="outline" size="sm" className="h-5 px-2 text-[10px]" onClick={addLogo}><Plus className="w-2.5 h-2.5 mr-1"/>Add</Button>
+1169:           </div>
+1170:           {section.logos?.map((logo:any,i:number)=>(
+1171:             <div key={i} className="bg-muted/30 rounded-lg border border-border p-2 space-y-1.5 mb-2 relative group/item">
+1172:               <button onClick={()=>removeLogo(i)} className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-red-500 opacity-0 group-hover/item:opacity-100"><X className="w-3 h-3"/></button>
+1173:               <Input placeholder="Brand name" value={logo.name||""} onChange={e=>{const a=[...(section.logos||[])];a[i]={...a[i],name:e.target.value};onUpdate({logos:a})}} className="h-6 text-[10px]"/>
+1174:               <Input placeholder="Logo image URL (optional)" value={logo.imageUrl||""} onChange={e=>{const a=[...(section.logos||[])];a[i]={...a[i],imageUrl:e.target.value};onUpdate({logos:a})}} className="h-6 text-[10px]"/>
+1175:             </div>
+1176:           ))}
+1177:         </div>
+1178:       </>)}
+1179: 
+1180:       {/* ── TIMELINE ── */}
+1181:       {section.type === "timeline" && (<>
+1182:         <PropRow label="Section Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1183:         <ItemsSection label="Steps" items={section.items||[]} onAdd={()=>addItem({step:String((section.items?.length||0)+1),title:"New Step",body:"Description."})} onRemove={removeItem}>
+1184:           {(item,i)=><>
+1185:             <Input placeholder="Step #" value={item.step||""} onChange={e=>updateItem(i,"step",e.target.value)} className="h-6 text-[10px] w-16"/>
+1186:             <Input placeholder="Title" value={item.title} onChange={e=>updateItem(i,"title",e.target.value)} className="h-6 text-[10px]"/>
+1187:             <Textarea placeholder="Body" value={item.body} onChange={e=>updateItem(i,"body",e.target.value)} rows={2} className="text-[10px]"/>
+1188:           </>}
+1189:         </ItemsSection>
+1190:       </>)}
+1191: 
+1192:       {/* ── FAQ ── */}
+1193:       {section.type === "faq" && (<>
+1194:         <PropRow label="Section Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1195:         <ItemsSection label="Questions" items={section.items||[]} onAdd={()=>addItem({question:"New question?",answer:"Answer here."})} onRemove={removeItem}>
+1196:           {(item,i)=><>
+1197:             <Input placeholder="Question?" value={item.question} onChange={e=>updateItem(i,"question",e.target.value)} className="h-6 text-[10px]"/>
+1198:             <Textarea placeholder="Answer" value={item.answer} onChange={e=>updateItem(i,"answer",e.target.value)} rows={2} className="text-[10px]"/>
+1199:           </>}
+1200:         </ItemsSection>
+1201:       </>)}
+1202: 
+1203:       {/* ── CTA BANNER ── */}
+1204:       {section.type === "cta_banner" && (<>
+1205:         <PropGroup label="Content">
+1206:           <PropRow label="Headline"><Input value={section.headline||""} onChange={e=>onUpdate({headline:e.target.value})} className="h-7 text-xs"/></PropRow>
+1207:           <PropRow label="Subhead"><Input value={section.subhead||""} onChange={e=>onUpdate({subhead:e.target.value})} className="h-7 text-xs"/></PropRow>
+1208:           <PropRow label="Button Label"><Input value={section.ctaLabel||""} onChange={e=>onUpdate({ctaLabel:e.target.value})} className="h-7 text-xs"/></PropRow>
+1209:           <PropRow label="Button URL"><Input value={section.ctaHref||""} onChange={e=>onUpdate({ctaHref:e.target.value})} className="h-7 text-xs" placeholder="https://"/></PropRow>
+1210:         </PropGroup>
+1211:       </>)}
+1212: 
+1213:       {/* ── PRICING ── */}
+1214:       {section.type === "pricing" && (<>
+1215:         <PropGroup label="Header">
+1216:           <PropRow label="Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1217:           <PropRow label="Subhead"><Input value={section.subhead||""} onChange={e=>onUpdate({subhead:e.target.value})} className="h-7 text-xs"/></PropRow>
+1218:           <label className="flex items-center gap-2 text-[10px] cursor-pointer mt-2">
+1219:             <input type="checkbox" checked={!!section.hasToggle} onChange={e=>onUpdate({hasToggle:e.target.checked})} className="w-3 h-3"/>
+1220:             Enable Monthly / Yearly Toggle
+1221:           </label>
+1222:         </PropGroup>
+1223:         <div>
+1224:           <div className="flex items-center justify-between mb-1.5">
+1225:             <p className="prop-label">Plans</p>
+1226:             <Button variant="outline" size="sm" className="h-5 px-2 text-[10px]" onClick={addPlan}><Plus className="w-2.5 h-2.5 mr-1"/>Plan</Button>
+1227:           </div>
+1228:           {section.plans?.map((plan:any,i:number)=>(
+1229:             <div key={i} className="bg-muted/30 rounded-lg border border-border p-2.5 space-y-1.5 mb-2 relative group/item">
+1230:               <button onClick={()=>onUpdate({plans:section.plans.filter((_:any,idx:number)=>idx!==i)})} className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-red-500 opacity-0 group-hover/item:opacity-100"><X className="w-3 h-3"/></button>
+1231:               <div className="grid grid-cols-2 gap-1.5">
+1232:                 <Input placeholder="Plan Name" value={plan.name} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],name:e.target.value};onUpdate({plans:a})}} className="h-6 text-[10px]"/>
+1233:                 <div className="flex gap-1.5">
+1234:                   <Input placeholder="Price ($29)" value={plan.price} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],price:e.target.value};onUpdate({plans:a})}} className="h-6 text-[10px] w-full"/>
+1235:                   {section.hasToggle && <Input placeholder="Yearly ($290)" value={plan.yearlyPrice||""} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],yearlyPrice:e.target.value};onUpdate({plans:a})}} className="h-6 text-[10px] w-full"/>}
+1236:                 </div>
+1237:               </div>
+1238:               <Input placeholder="Period (/month)" value={plan.period||""} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],period:e.target.value};onUpdate({plans:a})}} className="h-6 text-[10px]"/>
+1239:               <Input placeholder="CTA Button Label" value={plan.ctaLabel||""} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],ctaLabel:e.target.value};onUpdate({plans:a})}} className="h-6 text-[10px]"/>
+1240:               <label className="flex items-center gap-2 text-[10px] cursor-pointer">
+1241:                 <input type="checkbox" checked={!!plan.highlighted} onChange={e=>{const a=[...(section.plans||[])];a[i]={...a[i],highlighted:e.target.checked};onUpdate({plans:a})}} className="w-3 h-3"/>
+1242:                 Highlighted (featured)
+1243:               </label>
+1244:             </div>
+1245:           ))}
+1246:         </div>
+1247:       </>)}
+1248: 
+1249:       {/* ── COUNTDOWN ── */}
+1250:       {section.type === "countdown" && (<>
+1251:         <PropGroup label="Content">
+1252:           <PropRow label="Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1253:           <PropRow label="Target Date">
+1254:             <Input type="datetime-local" value={section.targetDate ? new Date(section.targetDate).toISOString().slice(0, 16) : ""} onChange={e=>onUpdate({targetDate: new Date(e.target.value).toISOString()})} className="h-7 text-xs"/>
+1255:           </PropRow>
+1256:         </PropGroup>
+1257:       </>)}
+1258: 
+1259:       {/* ── MARQUEE ── */}
+1260:       {section.type === "marquee" && (<>
+1261:         <PropGroup label="Content">
+1262:           <PropRow label="Scrolling Text"><Input value={section.text||""} onChange={e=>onUpdate({text:e.target.value})} className="h-7 text-xs"/></PropRow>
+1263:           <PropRow label="Speed (seconds for 1 loop)">
+1264:             <Input type="number" min="1" value={section.speed||30} onChange={e=>onUpdate({speed:Number(e.target.value)})} className="h-7 text-xs"/>
+1265:           </PropRow>
+1266:         </PropGroup>
+1267:       </>)}
+1268: 
+1269:       {/* ── TABS ── */}
+1270:       {section.type === "tabs" && (<>
+1271:         <PropRow label="Section Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1272:         <ItemsSection label="Tabs" items={section.tabs||[]} onAdd={()=>onUpdate({tabs: [...(section.tabs||[]), {label:"New Tab",title:"Title",body:"Body content."}]})} onRemove={i=>onUpdate({tabs: section.tabs.filter((_:any,idx:number)=>idx!==i)})}>
+1273:           {(item,i)=><>
+1274:             <Input placeholder="Tab Label (e.g. Design)" value={item.label||""} onChange={e=>{const a=[...(section.tabs||[])];a[i]={...a[i],label:e.target.value};onUpdate({tabs:a})}} className="h-6 text-[10px]"/>
+1275:             <Input placeholder="Content Title" value={item.title||""} onChange={e=>{const a=[...(section.tabs||[])];a[i]={...a[i],title:e.target.value};onUpdate({tabs:a})}} className="h-6 text-[10px]"/>
+1276:             <Textarea placeholder="Content Body" value={item.body||""} onChange={e=>{const a=[...(section.tabs||[])];a[i]={...a[i],body:e.target.value};onUpdate({tabs:a})}} rows={2} className="text-[10px]"/>
+1277:           </>}
+1278:         </ItemsSection>
+1279:       </>)}
+1280: 
+1281:       {/* ── FORM EMBED ── */}
+1282:       {section.type === "form_embed" && (<>
+1283:         <PropGroup label="Content">
+1284:           <PropRow label="Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1285:           <PropRow label="Select Form">
+1286:             <select className="h-7 w-full rounded border border-input bg-background px-2 text-xs text-foreground" value={section.formId||""} onChange={e=>onUpdate({formId:e.target.value})}>
+1287:               <option value="" className="text-foreground bg-background">Choose a form…</option>
+1288:               {availableForms.map(f=><option key={f.id} value={f.id} className="text-foreground bg-background">{f.name}</option>)}
+1289:             </select>
+1290:             {availableForms.length===0&&<p className="text-[10px] text-muted-foreground mt-1">No forms yet. Create one in Forms.</p>}
+1291:           </PropRow>
+1292:         </PropGroup>
+1293:       </>)}
+1294: 
+1295:       {/* ── PROFILE HEADER ── */}
+1296:       {section.type === "profile_header" && (<>
+1297:         <PropGroup label="Content">
+1298:           <PropRow label="Name"><Input value={section.name||""} onChange={e=>onUpdate({name:e.target.value})} className="h-7 text-xs"/></PropRow>
+1299:           <PropRow label="Bio"><Textarea value={section.bio||""} onChange={e=>onUpdate({bio:e.target.value})} rows={3} className="text-xs"/></PropRow>
+1300:           <PropRow label="Avatar URL"><Input value={section.avatarUrl||""} onChange={e=>onUpdate({avatarUrl:e.target.value})} className="h-7 text-xs" placeholder="https://"/></PropRow>
+1301:         </PropGroup>
+1302:       </>)}
+1303: 
+1304:       {/* ── LINK LIST ── */}
+1305:       {section.type === "link_list" && (
+1306:         <ItemsSection label="Links" items={section.items||[]} onAdd={()=>addItem({label:"New Link",href:"#"})} onRemove={removeItem}>
+1307:           {(item,i)=><>
+1308:             <Input placeholder="Button label" value={item.label} onChange={e=>updateItem(i,"label",e.target.value)} className="h-6 text-[10px]"/>
+1309:             <Input placeholder="URL (https://...)" value={item.href} onChange={e=>updateItem(i,"href",e.target.value)} className="h-6 text-[10px]"/>
+1310:           </>}
+1311:         </ItemsSection>
+1312:       )}
+1313: 
+1314:       {/* ── CUSTOM CODE ── */}
+1315:       {section.type === "custom_code" && (<>
+1316:         <PropGroup label="Custom HTML">
+1317:           <PropRow label="Block Label (for layers)"><Input value={section.label||""} onChange={e=>onUpdate({label:e.target.value})} className="h-7 text-xs"/></PropRow>
+1318:           <div>
+1319:             <Label className="text-[10px] text-muted-foreground uppercase tracking-wider">HTML Code</Label>
+1320:             <div className="mt-1.5 relative">
+1321:               <Textarea
+1322:                 value={section.code||""}
+1323:                 onChange={e=>onUpdate({code:e.target.value})}
+1324:                 rows={14}
+1325:                 className="text-[11px] font-mono resize-none bg-gray-950 text-green-400 border-gray-700 leading-relaxed"
+1326:                 placeholder={"<!-- Paste your HTML here -->\n<div>Hello World</div>"}
+1327:                 spellCheck={false}
+1328:               />
+1329:               <div className="absolute top-2 right-2 flex items-center gap-1.5">
+1330:                 <Code2 className="w-3 h-3 text-green-600" />
+1331:                 <span className="text-[9px] text-green-600 font-mono">HTML</span>
+1332:               </div>
+1333:             </div>
+1334:             <p className="text-[10px] text-muted-foreground mt-1.5">⚠ Renders as raw HTML on the live page. Use responsibly.</p>
+1335:           </div>
+1336:         </PropGroup>
+1337:       </>)}
+1338: 
+1339:       {/* ── FOOTER ── */}
+1340:       {section.type === "footer" && (<>
+1341:         <PropGroup label="Content">
+1342:           <PropRow label="Copyright Text"><Input value={section.text||""} onChange={e=>onUpdate({text:e.target.value})} className="h-7 text-xs"/></PropRow>
+1343:         </PropGroup>
+1344:         <ItemsSection label="Footer Links" items={section.links||[]} onAdd={()=>onUpdate({links:[...(section.links||[]),{label:"Link",href:"#"}]})} onRemove={i=>onUpdate({links:section.links.filter((_:any,idx:number)=>idx!==i)})}>
+1345:           {(item,i)=><>
+1346:             <Input placeholder="Label" value={item.label} onChange={e=>{const a=[...(section.links||[])];a[i]={...a[i],label:e.target.value};onUpdate({links:a})}} className="h-6 text-[10px]"/>
+1347:             <Input placeholder="URL" value={item.href} onChange={e=>{const a=[...(section.links||[])];a[i]={...a[i],href:e.target.value};onUpdate({links:a})}} className="h-6 text-[10px]"/>
+1348:           </>}
+1349:         </ItemsSection>
+1350:       </>)}
+1351:       {/* ── NEWSLETTER ── */}
+1352:       {section.type === "newsletter" && (<>
+1353:         <PropGroup label="Content">
+1354:           <PropRow label="Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1355:           <PropRow label="Subhead"><Input value={section.subhead||""} onChange={e=>onUpdate({subhead:e.target.value})} className="h-7 text-xs"/></PropRow>
+1356:           <PropRow label="Button Label"><Input value={section.ctaLabel||""} onChange={e=>onUpdate({ctaLabel:e.target.value})} className="h-7 text-xs"/></PropRow>
+1357:         </PropGroup>
+1358:       </>)}
+1359: 
+1360:       {/* ── CONTACT ── */}
+1361:       {section.type === "contact" && (<>
+1362:         <PropGroup label="Contact Info">
+1363:           <PropRow label="Heading"><Input value={section.heading||""} onChange={e=>onUpdate({heading:e.target.value})} className="h-7 text-xs"/></PropRow>
+1364:           <PropRow label="Address"><Input value={section.address||""} onChange={e=>onUpdate({address:e.target.value})} className="h-7 text-xs"/></PropRow>
+1365:           <PropRow label="Email"><Input value={section.email||""} onChange={e=>onUpdate({email:e.target.value})} className="h-7 text-xs"/></PropRow>
+1366:           <PropRow label="Phone"><Input value={section.phone||""} onChange={e=>onUpdate({phone:e.target.value})} className="h-7 text-xs"/></PropRow>
+1367:           <PropRow label="Google Maps Embed URL"><Input value={section.mapUrl||""} onChange={e=>onUpdate({mapUrl:e.target.value})} placeholder="https://www.google.com/maps/embed?..." className="h-7 text-xs"/></PropRow>
+1368:         </PropGroup>
+1369:       </>)}
+1370:   </>)
+1371: }
+1372: 
+1373: // ─── Small helper components for properties ──────────────────────────────────
+1374: function AccordionGroup({ title, children }: { title: string; children: React.ReactNode }) {
+1375:   return (
+1376:     <details className="group border border-border rounded-lg mb-2 overflow-hidden bg-muted/10">
+1377:       <summary className="flex items-center justify-between cursor-pointer p-2.5 text-[11px] uppercase tracking-wider font-bold select-none hover:bg-muted/30 transition-colors">
+1378:         {title}
+1379:         <ChevronRight className="w-3.5 h-3.5 transition-transform group-open:rotate-90 text-muted-foreground" />
+1380:       </summary>
+1381:       <div className="p-3 pt-2 space-y-4 border-t border-border">
+1382:         {children}
+1383:       </div>
+1384:     </details>
+1385:   )
+1386: }
+1387: 
+1388: function PropGroup({ label, children }: { label: string; children: React.ReactNode }) {
+1389:   return <div className="space-y-3"><p className="prop-label">{label}</p>{children}</div>
+1390: }
+1391: function PropRow({ label, children }: { label: string; children: React.ReactNode }) {
+1392:   return <div className="space-y-1"><Label className="text-[10px] text-muted-foreground">{label}</Label>{children}</div>
+1393: }
+1394: function ItemsSection({ label, items, onAdd, onRemove, children }: {
+1395:   label: string; items: any[]; onAdd: ()=>void; onRemove: (i:number)=>void; children: (item:any,i:number)=>React.ReactNode
+1396: }) {
+1397:   return (
+1398:     <div>
+1399:       <div className="flex items-center justify-between mb-2"><p className="prop-label">{label}</p><Button variant="outline" size="sm" className="h-5 px-2 text-[10px]" onClick={onAdd}><Plus className="w-2.5 h-2.5 mr-1"/>Add</Button></div>
+1400:       <div className="space-y-2">
+1401:         {items.map((item,i)=>(
+1402:           <div key={i} className="bg-muted/30 rounded-lg border border-border p-2.5 space-y-1.5 relative group/item">
+1403:             <button onClick={()=>onRemove(i)} className="absolute top-1.5 right-1.5 text-muted-foreground hover:text-red-500 opacity-0 group-hover/item:opacity-100"><X className="w-3 h-3"/></button>
+1404:             {children(item,i)}
+1405:           </div>
+1406:         ))}
+1407:       </div>
+1408:     </div>
+1409:   )
+1410: }
+1411: 
+1412: // ─── Main Editor Component ──────────────────────────────────────────────────
+1413: export default function PageEditor({ initialPage, availableForms = [] }: { initialPage: any; availableForms?: { id: string; name: string }[] }) {
+1414:   const [page, setPage] = useState(initialPage)
+1415:   const rawSections: any[] = (initialPage.content?.sections || []).map((s: any, i: number) => ({ ...s, id: s.id || `sec_${i}_${Date.now()}` }))
+1416: 
+1417:   const [sections, setSections] = useState<any[]>(rawSections)
+1418:   const [theme, setTheme] = useState(initialPage.content?.theme || { fontFamily: "System", primaryColor: "#4f46e5", buttonRadius: "8px" })
+1419:   const [seo, setSeo] = useState(initialPage.content?.seo || { title: "", description: "", ogImage: "", headCode: "", bodyCode: "" })
+1420:   const [pageSlug, setPageSlug] = useState(initialPage.slug || "")
+1421:   const [selectedId, setSelectedId] = useState<string | null>(null)
+1422:   const [device, setDevice] = useState<DeviceMode>("desktop")
+1423:   const [saving, setSaving] = useState(false)
+1424:   const [publishing, setPublishing] = useState(false)
+1425:   const [leftTab, setLeftTab] = useState<"blocks" | "layers">("blocks")
+1426:   const [blockSearch, setBlockSearch] = useState("")
+1427:   const [activeOverlay, setActiveOverlay] = useState<any>(null)
+1428: 
+1429:   const historyRef = useRef<HistoryEntry[]>([{ sections: rawSections }])
+1430:   const histIdxRef = useRef(0)
+1431:   const canUndo = histIdxRef.current > 0
+1432:   const canRedo = histIdxRef.current < historyRef.current.length - 1
+1433: 
+1434:   const { addToast } = useToast()
+1435: 
+1436:   const sensors = useSensors(
+1437:     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+1438:     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+1439:   )
+1440: 
+1441:   const pushHistory = useCallback((newSections: any[]) => {
+1442:     historyRef.current = historyRef.current.slice(0, histIdxRef.current + 1)
+1443:     historyRef.current.push({ sections: JSON.parse(JSON.stringify(newSections)) })
+1444:     histIdxRef.current = historyRef.current.length - 1
+1445:     setSections(newSections)
+1446:   }, [])
+1447: 
+1448:   const undo = () => { if (!canUndo) return; histIdxRef.current--; setSections(JSON.parse(JSON.stringify(historyRef.current[histIdxRef.current].sections))) }
+1449:   const redo = () => { if (!canRedo) return; histIdxRef.current++; setSections(JSON.parse(JSON.stringify(historyRef.current[histIdxRef.current].sections))) }
+1450: 
+1451:   const updateSection = (id: string, updates: Partial<any>) => pushHistory(sections.map(s => s.id === id ? { ...s, ...updates } : s))
+1452:   const deleteSection = (id: string) => { pushHistory(sections.filter(s => s.id !== id)); if (selectedId === id) setSelectedId(null) }
+1453:   const duplicateSection = (id: string) => {
+1454:     const idx = sections.findIndex(s => s.id === id); if (idx === -1) return
+1455:     const dupe = { ...JSON.parse(JSON.stringify(sections[idx])), id: `sec_${Date.now()}` }
+1456:     const n = [...sections.slice(0, idx + 1), dupe, ...sections.slice(idx + 1)]
+1457:     pushHistory(n); setSelectedId(dupe.id)
+1458:   }
+1459: 
+1460:   const handleDragStart = (e: DragStartEvent) => setActiveOverlay(e.active.data.current)
+1461:   const handleDragEnd = (e: DragEndEvent) => {
+1462:     const { active, over } = e; setActiveOverlay(null)
+1463:     if (!over) return
+1464:     if (active.data.current?.fromPalette) {
+1465:       const newSec = createSection(active.data.current.type)
+1466:       let insertIdx = sections.length
+1467:       if (over.id !== "canvas-drop-zone") { const oi = sections.findIndex(s => s.id === over.id); if (oi !== -1) insertIdx = oi + 1 }
+1468:       const n = [...sections.slice(0, insertIdx), newSec, ...sections.slice(insertIdx)]
+1469:       pushHistory(n); setSelectedId(newSec.id)
+1470:     } else if (active.id !== over.id && active.data.current?.fromCanvas) {
+1471:       const oi = sections.findIndex(s => s.id === active.id)
+1472:       const ni = sections.findIndex(s => s.id === over.id)
+1473:       if (oi !== -1 && ni !== -1) pushHistory(arrayMove(sections, oi, ni))
+1474:     }
+1475:   }
+1476: 
+1477:   const handleSave = async () => {
+1478:     setSaving(true)
+1479:     try { 
+1480:       await updatePageContent(page.id, { mode: initialPage.content?.mode || "builder", theme, seo, sections })
+1481:       
+1482:       // Update slug if changed
+1483:       if (pageSlug && pageSlug !== page.slug) {
+1484:         const res = await updatePageSlug(page.id, pageSlug)
+1485:         if (!res.ok) {
+1486:           addToast({ type: "error", title: "Slug error", description: res.error })
+1487:           setPageSlug(page.slug) // revert on UI error
+1488:         } else {
+1489:           setPage((p: any) => ({ ...p, slug: pageSlug }))
+1490:         }
+1491:       }
+1492:       
+1493:       addToast({ type: "success", title: "Page saved!" }) 
+1494:     }
+1495:     catch { addToast({ type: "error", title: "Save failed" }) }
+1496:     finally { setSaving(false) }
+1497:   }
+1498:   const handlePublish = async () => {
+1499:     setPublishing(true)
+1500:     try {
+1501:       await updatePageContent(page.id, { mode: initialPage.content?.mode || "builder", theme, seo, sections })
+1502:       await updatePageStatus(page.id, "published"); setPage((p: any) => ({ ...p, status: "published" }))
+1503:       addToast({ type: "success", title: "Page is live!" })
+1504:     } catch { addToast({ type: "error", title: "Publish failed" }) }
+1505:     finally { setPublishing(false) }
+1506:   }
+1507:   const handleDelete = async () => {
+1508:     if (!confirm("Delete this page permanently?")) return
+1509:     try { await deletePage(page.id) } catch { addToast({ type: "error", title: "Delete failed" }) }
+1510:   }
+1511: 
+1512:   const selectedSection = sections.find(s => s.id === selectedId)
+1513:   const deviceWidth: Record<DeviceMode, string> = { desktop: "w-full", tablet: "w-[768px]", mobile: "w-[390px]" }
+1514: 
+1515:   // Group blocks by category
+1516:   const cats = Array.from(new Set(BLOCK_CATALOG.map(b => b.cat)))
+1517:   const filteredCatalog = blockSearch ? BLOCK_CATALOG.filter(b => b.label.toLowerCase().includes(blockSearch.toLowerCase()) || b.desc.toLowerCase().includes(blockSearch.toLowerCase())) : BLOCK_CATALOG
+1518: 
+1519:   return (
+1520:     <div className="fixed inset-0 flex flex-col bg-muted/30 z-50 overflow-hidden">
+1521:       {/* ══ TOPBAR ════════════════════════════════════════════════════════════ */}
+1522:       <header className="h-12 shrink-0 bg-card border-b border-border flex items-center justify-between px-3 z-50 shadow-sm">
+1523:         <div className="flex items-center gap-2 min-w-0">
+1524:           <Link href="/pages" className={buttonVariants({ variant: "ghost", size: "icon", className: "h-8 w-8 shrink-0" })}><ArrowLeft className="w-4 h-4"/></Link>
+1525:           <div className="h-4 w-px bg-border"/>
+1526:           <div className="min-w-0">
+1527:             <p className="text-[13px] font-bold truncate max-w-[160px]">{page.title}</p>
+1528:             <div className="flex items-center gap-1.5">
+1529:               <span className={cn("w-1.5 h-1.5 rounded-full", page.status === "published" ? "bg-green-500" : "bg-yellow-500")}/>
+1530:               <span className="text-[9px] text-muted-foreground capitalize font-semibold">{page.status}</span>
+1531:               <span className="text-[9px] text-muted-foreground opacity-50 px-1">•</span>
+1532:               <span className="text-[9px] text-muted-foreground font-mono truncate max-w-[100px]" title={`/p/${page.slug}`}>/p/{page.slug}</span>
+1533:             </div>
+1534:           </div>
+1535:         </div>
+1536: 
+1537:         {/* Device switcher */}
+1538:         <div className="flex items-center gap-0.5 bg-muted rounded-lg p-1">
+1539:           {([["desktop", Monitor], ["tablet", Tablet], ["mobile", Smartphone]] as const).map(([d, Icon]) => (
+1540:             <button key={d} onClick={() => setDevice(d)} className={cn("p-1.5 rounded-md transition-colors", device === d ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")} title={d}><Icon className="w-3.5 h-3.5"/></button>
+1541:           ))}
+1542:         </div>
+1543: 
+1544:         {/* Actions */}
+1545:         <div className="flex items-center gap-1">
+1546:           <button onClick={undo} disabled={!canUndo} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors" title="Undo (Ctrl+Z)"><Undo2 className="w-3.5 h-3.5"/></button>
+1547:           <button onClick={redo} disabled={!canRedo} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 transition-colors" title="Redo"><Redo2 className="w-3.5 h-3.5"/></button>
+1548:           <div className="h-4 w-px bg-border mx-1"/>
+1549:           {page.status === "published" && (
+1550:             <Link href={`/p/${page.slug}`} target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "gap-1.5 h-8 text-xs" })}><Eye className="w-3.5 h-3.5"/>Live</Link>
+1551:           )}
+1552:           <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 h-8 text-xs px-3">
+1553:             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin"/> : <Save className="w-3.5 h-3.5"/>} Save
+1554:           </Button>
+1555:           <Button size="sm" onClick={handlePublish} disabled={publishing || page.status === "published"} className="gap-1.5 h-8 text-xs px-3">
+1556:             {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin"/> : <Globe className="w-3.5 h-3.5"/>} Publish
+1557:           </Button>
+1558:           <button onClick={handleDelete} className="p-1.5 rounded-md text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors" title="Delete page"><Trash2 className="w-3.5 h-3.5"/></button>
+1559:         </div>
+1560:       </header>
+1561: 
+1562:       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+1563:         <div className="flex flex-1 overflow-hidden">
+1564:           {/* ══ LEFT PANEL ═══════════════════════════════════════════════════ */}
+1565:           <aside className="w-64 shrink-0 border-r border-border bg-card flex flex-col overflow-hidden">
+1566:             <div className="flex border-b border-border shrink-0">
+1567:               {(["blocks","layers"] as const).map(tab=>(
+1568:                 <button key={tab} onClick={()=>setLeftTab(tab)} className={cn("flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors capitalize", leftTab===tab?"border-b-2 border-primary text-foreground":"text-muted-foreground hover:text-foreground")}>{tab}</button>
+1569:               ))}
+1570:             </div>
+1571: 
+1572:             {leftTab === "blocks" ? (
+1573:               <div className="flex-1 flex flex-col overflow-hidden">
+1574:                 {/* Search */}
+1575:                 <div className="p-2 border-b border-border/50">
+1576:                   <div className="relative">
+1577:                     <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"/>
+1578:                     <Input value={blockSearch} onChange={e=>setBlockSearch(e.target.value)} placeholder="Search blocks…" className="h-7 pl-7 text-xs"/>
+1579:                     {blockSearch && <button onClick={()=>setBlockSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="w-3 h-3"/></button>}
+1580:                   </div>
+1581:                 </div>
+1582:                 <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
+1583:                   {(blockSearch ? [null] : cats).map(cat => {
+1584:                     const blocks = cat ? filteredCatalog.filter(b => b.cat === cat) : filteredCatalog
+1585:                     if (blocks.length === 0) return null
+1586:                     return (
+1587:                       <div key={cat||"search"}>
+1588:                         {cat && <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 px-1 mb-2">{cat}</p>}
+1589:                         <div className="space-y-1.5">
+1590:                           {blocks.map(block => <PaletteBlock key={block.type} block={block}/>)}
+1591:                         </div>
+1592:                       </div>
+1593:                     )
+1594:                   })}
+1595:                 </div>
+1596:               </div>
+1597:             ) : (
+1598:               <div className="flex-1 overflow-y-auto p-2.5">
+1599:                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 px-1 mb-2">Page Structure</p>
+1600:                 {sections.length === 0 && <p className="text-xs text-muted-foreground text-center py-8 opacity-60">No blocks yet</p>}
+1601:                 {sections.map((s, i) => {
+1602:                   const cat = BLOCK_CATALOG.find(b => b.type === s.type)
+1603:                   const Icon = cat?.icon || LayoutTemplate
+1604:                   return (
+1605:                     <button key={s.id} onClick={() => { setSelectedId(s.id); setLeftTab("blocks") }}
+1606:                       className={cn("w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors mb-0.5", selectedId === s.id ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground")}
+1607:                     >
+1608:                       <Icon className="w-3 h-3 shrink-0"/>
+1609:                       <span className="truncate flex-1 text-left">{s.label || cat?.label || s.type}</span>
+1610:                       <span className="text-[9px] text-muted-foreground ml-auto">#{i+1}</span>
+1611:                     </button>
+1612:                   )
+1613:                 })}
+1614:               </div>
+1615:             )}
+1616:           </aside>
+1617: 
+1618:           {/* ══ CANVAS ════════════════════════════════════════════════════════ */}
+1619:           <main className="flex-1 overflow-auto bg-[#e8eaf0] dark:bg-muted/40 p-6 ff-page-container" onClick={() => setSelectedId(null)}>
+1620:             <style>{`
+1621:               .ff-page-container {
+1622:                 font-family: ${theme.fontFamily && theme.fontFamily !== 'System' ? `"${theme.fontFamily}", sans-serif` : 'inherit'};
+1623:                 --primary: ${theme.primaryColor || '#4f46e5'};
+1624:                 --btn-radius: ${theme.buttonRadius || '8px'};
+1625:                 background-color: ${theme.backgroundColor || '#ffffff'};
+1626:                 color: ${theme.textColor || '#000000'};
+1627:                 font-size: ${theme.baseTextSize ? `${theme.baseTextSize}px` : '16px'};
+1628:                 line-height: ${theme.baseLineHeight || '1.5'};
+1629:                 --heading-font: ${theme.headingFontFamily && theme.headingFontFamily !== 'System' ? `"${theme.headingFontFamily}", sans-serif` : 'inherit'};
+1630:                 --max-width: ${theme.containerMaxWidth || '1200px'};
+1631:                 --section-padding: ${theme.defaultSectionPadding || '5rem 2rem'};
+1632:               }
+1633:               ${theme.headingFontFamily && theme.headingFontFamily !== 'System' ? `@import url('https://fonts.googleapis.com/css2?family=${theme.headingFontFamily.replace(/ /g, '+')}:wght@400;500;600;700;800;900&display=swap');` : ''}
+1634:               ${theme.fontFamily && theme.fontFamily !== 'System' ? `@import url('https://fonts.googleapis.com/css2?family=${theme.fontFamily.replace(/ /g, '+')}:wght@400;500;600;700;800;900&display=swap');` : ''}
+1635:             `}</style>
+1636:             <div className={cn("mx-auto transition-all duration-300 bg-white dark:bg-background shadow-2xl rounded-2xl overflow-hidden", deviceWidth[device])}>
+1637:               <CanvasDropZone isEmpty={sections.length === 0}>
+1638:                 <SortableContext items={sections.map(s => s.id)} strategy={verticalListSortingStrategy}>
+1639:                   <div className="py-2">
+1640:                     {sections.map((section, idx) => (
+1641:                       <SortableCanvasBlock
+1642:                         key={section.id} section={section} index={idx}
+1643:                         isSelected={selectedId === section.id}
+1644:                         onClick={() => setSelectedId(section.id)}
+1645:                         onDelete={() => deleteSection(section.id)}
+1646:                         onDuplicate={() => duplicateSection(section.id)}
+1647:                         availableForms={availableForms}
+1648:                       />
+1649:                     ))}
+1650:                   </div>
+1651:                 </SortableContext>
+1652:               </CanvasDropZone>
+1653:             </div>
+1654:           </main>
+1655: 
+1656:           {/* ══ RIGHT PANEL ═══════════════════════════════════════════════════ */}
+1657:           <aside className="w-72 shrink-0 border-l border-border bg-card flex flex-col overflow-hidden">
+1658:             <div className="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">
+1659:               <Settings2 className="w-3.5 h-3.5 text-muted-foreground"/>
+1660:               <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">
+1661:                 {selectedSection ? BLOCK_CATALOG.find(b => b.type === selectedSection.type)?.label || selectedSection.type : "Properties"}
+1662:               </span>
+1663:               {selectedSection && (
+1664:                 <button onClick={() => setSelectedId(null)} className="ml-auto text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5"/></button>
+1665:               )}
+1666:             </div>
+1667: 
+1668:             {selectedSection ? (
+1669:               <div className="flex-1 overflow-y-auto p-4">
+1670:                 <PropertiesPanel section={selectedSection} onUpdate={u => updateSection(selectedSection.id, u)} availableForms={availableForms}/>
+1671:               </div>
+1672:             ) : (
+1673:               <div className="flex-1 overflow-y-auto p-4 space-y-6">
+1674:                 <div className="flex items-center justify-center p-4 bg-muted/30 rounded-lg text-center mb-2">
+1675:                   <p className="text-[11px] text-muted-foreground font-medium">Click any block on the canvas to edit its properties, or adjust global settings below.</p>
+1676:                 </div>
+1677:                 
+1678:                 <div className="mb-6">
+1679:                   <p className="prop-label mb-2 uppercase tracking-widest text-muted-foreground text-[10px]">Site Settings</p>
+1680:                   
+1681:                   <AccordionGroup title="🎨 Global Colors">
+1682:                     <PropRow label="Primary Brand Color">
+1683:                       <div className="flex items-center gap-2">
+1684:                         <input type="color" value={theme.primaryColor || "#4f46e5"} onChange={e => setTheme({ ...theme, primaryColor: e.target.value })} className="w-8 h-8 rounded border border-border cursor-pointer p-0.5 bg-white shrink-0" />
+1685:                         <Input value={theme.primaryColor || "#4f46e5"} onChange={e => setTheme({ ...theme, primaryColor: e.target.value })} className="h-8 font-mono text-xs" />
+1686:                       </div>
+1687:                     </PropRow>
+1688:                     <PropRow label="Secondary Color">
+1689:                       <div className="flex items-center gap-2">
+1690:                         <input type="color" value={theme.secondaryColor || "#10b981"} onChange={e => setTheme({ ...theme, secondaryColor: e.target.value })} className="w-8 h-8 rounded border border-border cursor-pointer p-0.5 bg-white shrink-0" />
+1691:                         <Input value={theme.secondaryColor || "#10b981"} onChange={e => setTheme({ ...theme, secondaryColor: e.target.value })} className="h-8 font-mono text-xs" />
+1692:                       </div>
+1693:                     </PropRow>
+1694:                     <PropRow label="Accent Color">
+1695:                       <div className="flex items-center gap-2">
+1696:                         <input type="color" value={theme.accentColor || "#f43f5e"} onChange={e => setTheme({ ...theme, accentColor: e.target.value })} className="w-8 h-8 rounded border border-border cursor-pointer p-0.5 bg-white shrink-0" />
+1697:                         <Input value={theme.accentColor || "#f43f5e"} onChange={e => setTheme({ ...theme, accentColor: e.target.value })} className="h-8 font-mono text-xs" />
+1698:                       </div>
+1699:                     </PropRow>
+1700:                     <PropRow label="Global Background">
+1701:                       <div className="flex items-center gap-2">
+1702:                         <input type="color" value={theme.backgroundColor || "#ffffff"} onChange={e => setTheme({ ...theme, backgroundColor: e.target.value })} className="w-8 h-8 rounded border border-border cursor-pointer p-0.5 bg-white shrink-0" />
+1703:                         <Input value={theme.backgroundColor || "#ffffff"} onChange={e => setTheme({ ...theme, backgroundColor: e.target.value })} className="h-8 font-mono text-xs" />
+1704:                       </div>
+1705:                     </PropRow>
+1706:                     <PropRow label="Global Text Color">
+1707:                       <div className="flex items-center gap-2">
+1708:                         <input type="color" value={theme.textColor || "#0f172a"} onChange={e => setTheme({ ...theme, textColor: e.target.value })} className="w-8 h-8 rounded border border-border cursor-pointer p-0.5 bg-white shrink-0" />
+1709:                         <Input value={theme.textColor || "#0f172a"} onChange={e => setTheme({ ...theme, textColor: e.target.value })} className="h-8 font-mono text-xs" />
+1710:                       </div>
+1711:                     </PropRow>
+1712:                   </AccordionGroup>
+1713: 
+1714:                   <AccordionGroup title="✍️ Global Typography">
+1715:                     <PropRow label="Heading Font Family">
+1716:                       <select value={theme.headingFontFamily || "System"} onChange={e => setTheme({ ...theme, headingFontFamily: e.target.value })} className="flex h-8 w-full items-center justify-between rounded-md border border-border bg-transparent px-3 py-1 text-xs shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+1717:                         <option value="System" className="text-foreground bg-background">System Default</option>
+1718:                         <option value="Inter" className="text-foreground bg-background">Inter</option>
+1719:                         <option value="Roboto" className="text-foreground bg-background">Roboto</option>
+1720:                         <option value="Poppins" className="text-foreground bg-background">Poppins</option>
+1721:                         <option value="Montserrat" className="text-foreground bg-background">Montserrat</option>
+1722:                         <option value="Open Sans" className="text-foreground bg-background">Open Sans</option>
+1723:                         <option value="Lato" className="text-foreground bg-background">Lato</option>
+1724:                         <opt
+<truncated 6832 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.

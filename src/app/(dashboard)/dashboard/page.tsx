@@ -8,7 +8,9 @@ import {
 import Link from "next/link"
 import { getForms } from "@/actions/forms"
 import { getSubmissions, getAnalytics } from "@/actions/submissions"
-
+import { requireActiveTenant } from "@/lib/tenant"
+import { checkFormCreationLimit } from "@/lib/limits"
+import { TimeAgo } from "@/components/ui/time-ago"
 export const metadata = { title: "Dashboard | FormFlow" }
 
 function displayName(payload: any) {
@@ -17,18 +19,11 @@ function displayName(payload: any) {
 function displayEmail(payload: any) {
   return payload?.email || payload?.emailAddress || "No email"
 }
-function timeAgo(date: Date) {
-  const diffMs = Date.now() - new Date(date).getTime()
-  const mins = Math.floor(diffMs / 60000)
-  if (mins < 1) return "just now"
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
+
 
 export default async function DashboardPage() {
+  const { tenantId } = await requireActiveTenant()
+  const formLimit = await checkFormCreationLimit(tenantId)
   const [forms, submissions, analytics] = await Promise.all([
     getForms(),
     getSubmissions(),
@@ -36,8 +31,8 @@ export default async function DashboardPage() {
   ])
 
   const now = new Date()
-  const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0)
-  const yesterdayStart = new Date(todayStart); yesterdayStart.setDate(yesterdayStart.getDate() - 1)
+  const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000)
 
   const todaysLeads = submissions.filter((s) => new Date(s.createdAt) >= todayStart).length
   const yesterdaysLeads = submissions.filter((s) => {
@@ -95,9 +90,15 @@ export default async function DashboardPage() {
               </Button>
             </Link>
           )}
-          <Link href="/forms/new">
-            <Button className="gap-2"><Plus className="w-4 h-4" />Create Form</Button>
-          </Link>
+          {formLimit.allowed ? (
+            <Link href="/forms">
+              <Button className="gap-2"><Plus className="w-4 h-4" />Create Form</Button>
+            </Link>
+          ) : (
+            <Button className="gap-2" disabled title="Limit reached - Upgrade to create more forms">
+              <Plus className="w-4 h-4" />Create Form
+            </Button>
+          )}
         </div>
       </div>
 
@@ -156,7 +157,12 @@ export default async function DashboardPage() {
                 </div>
                 <div className="text-right shrink-0 ml-3">
                   <p className="text-[12px] text-muted-foreground truncate max-w-[120px]">{sub.form?.name || "—"}</p>
-                  <p className="text-[11px] text-muted-foreground">{timeAgo(sub.createdAt)}</p>
+                  <div className="flex items-center justify-end gap-2 mt-0.5">
+                    <Badge variant="outline" className={`text-[10px] uppercase font-bold border-0 ${sub.status === "new" ? "bg-primary-soft text-primary" : "bg-border-soft text-muted-foreground"}`}>
+                      {sub.status}
+                    </Badge>
+                    <div className="text-[11px] text-muted-foreground"><TimeAgo date={sub.createdAt} /></div>
+                  </div>
                 </div>
               </div>
             ))}

@@ -23,11 +23,12 @@ export async function inviteMember(email: string, role: string) {
   const cleanEmail = email.trim().toLowerCase()
   if (!cleanEmail.includes("@")) throw new Error("Please enter a valid email address")
 
-  let user = await prisma.user.findUnique({ where: { email: cleanEmail } })
+  // The invited person must already have a FormFlow account.
+  // Creating placeholder accounts allows email pre-registration (an attacker
+  // could squat emails) and blocks the real user from signing up later.
+  const user = await prisma.user.findUnique({ where: { email: cleanEmail } })
   if (!user) {
-    user = await prisma.user.create({
-      data: { email: cleanEmail, name: cleanEmail.split("@")[0] },
-    })
+    throw new Error("No account found with this email. Ask them to sign up first, then invite again.")
   }
 
   const existingMembership = await prisma.tenantMember.findUnique({

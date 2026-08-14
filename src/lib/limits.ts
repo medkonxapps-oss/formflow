@@ -5,9 +5,13 @@ export const PLAN_LIMITS: Record<string, { maxForms: number; maxSubmissionsPerMo
     maxForms: 3,
     maxSubmissionsPerMonth: 100,
   },
+  starter: {
+    maxForms: 25,
+    maxSubmissionsPerMonth: 2000,
+  },
   pro: {
-    maxForms: 10,
-    maxSubmissionsPerMonth: 1000,
+    maxForms: 9999999, // Unlimited
+    maxSubmissionsPerMonth: 20000,
   },
   agency: {
     maxForms: 9999999, // Unlimited
@@ -46,15 +50,10 @@ export async function checkSubmissionLimit(tenantId: string): Promise<{ allowed:
   const plan = tenant.plan || "free";
   const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
 
-  // Calculate start of current month
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  // Count submissions for all forms belonging to this tenant in the current month
+  // Count all submissions across all user forms for the tenant
   const currentSubmissions = await prisma.submission.count({
     where: {
-      form: { tenantId },
-      createdAt: { gte: startOfMonth },
+      tenantId: tenantId,
     },
   });
 

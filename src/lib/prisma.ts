@@ -1,9 +1,8 @@
 import { PrismaClient } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { Pool } from "pg"
 
 // Version stamp — bump this any time the schema changes to force a fresh client
-const SCHEMA_VERSION = "v8"
+const SCHEMA_VERSION = "v11"
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL
@@ -11,8 +10,8 @@ function createPrismaClient() {
     // Build-time fallback — will fail at runtime without DATABASE_URL
     return new PrismaClient() as InstanceType<typeof PrismaClient>
   }
-  const pool = new Pool({ connectionString })
-  const adapter = new PrismaPg(pool)
+  
+  const adapter = new PrismaPg({ connectionString })
   return new PrismaClient({ adapter })
 }
 

@@ -33,6 +33,10 @@ model Tenant {
   transferTokens WorkspaceTransferToken[]
   webhooks       Webhook[]
   auditLogs      AuditLog[]
+  pages          Page[]
+  pageViews      PageView[]
+  automationRuns AutomationRun[]
+  integrationLogs IntegrationLog[]
 }
 
 model User {
@@ -149,6 +153,50 @@ model Form {
   @@unique([tenantId, slug])
 }
 
+// ─── Landing Pages (AI Builder) ──────────────────────────────────
+
+model Page {
+  id            String   @id @default(cuid())
+  tenantId      String
+  slug          String   // unique per tenant, used in public URL
+  title         String
+  metaDescription String?
+  ogImageUrl    String?
+
+  content       Json     // { mode: string, sections: PageSection[] }
+  theme         Json     // design tokens: colors, font pairing, radius scale
+
+  status        String   @default("draft") // draft | published | archived
+  customDomain  String?  // reuses existing custom-domain infra pattern from forms
+
+  generationPrompt String? // original prompt, kept for regeneration / audit
+  aiModel       String?     // which model/provider generated the last draft
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  publishedAt   DateTime?
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  pageId    String
+  tenantId  String
+  referrer  String?
+  device    String?
+  country   String?
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt])
+  @@index([tenantId])
+}
+
 // ─── Submissions ─────────────────────────────────────────────────
 
 model Submission {
@@ -238,6 +286,23 @@ model AutomationRule {
   updatedAt  DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  runs   AutomationRun[]
+}
+
+model AutomationRun {
+  id            String   @id @default(cuid())
+  tenantId      String
+  ruleId        String
+  status        String   // success, failure
+  duration      Int      // in ms
+  errorDetails  String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rule   AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([ruleId])
 }
 
 // ─── Integrations ────────────────────────────────────────────────
@@ -253,6 +318,24 @@ model Integration {
   updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  logs   IntegrationLog[]
+}
+
+model IntegrationLog {
+  id            String   @id @default(cuid())
+  tenantId      String
+  integrationId String
+  endpoint      String?
+  status        String   // success, failure
+  statusCode    Int?
+  errorDetails  String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([integrationId])
 }
 
 // ─── Billing ─────────────────────────────────────────────────────

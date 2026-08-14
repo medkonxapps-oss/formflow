@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-
-// Note: Replace this with your actual auth logic (e.g. auth() from Auth.js)
-// import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
-    // const session = await auth();
-    // if (!session?.user?.id) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const url = new URL(request.url);
     const tenantId = url.searchParams.get("tenantId");
@@ -19,13 +17,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Missing tenantId" }, { status: 400 });
     }
 
-    // Verify user has access to this tenant
-    // const member = await prisma.tenantMember.findUnique({
-    //   where: { userId_tenantId: { userId: session.user.id, tenantId } }
-    // });
-    // if (!member || member.role !== "owner") {
-    //   return NextResponse.json({ error: "Unauthorized or not owner" }, { status: 403 });
-    // }
+    // Verify the user is an owner of this tenant
+    const member = await prisma.tenantMember.findUnique({
+      where: { userId_tenantId: { userId: session.user.id, tenantId } }
+    });
+    if (!member || member.role !== "owner") {
+      return NextResponse.json({ error: "Unauthorized or not owner" }, { status: 403 });
+    }
 
     const tenant = await prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -48,17 +46,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
     }
 
+    // Redact secrets before export (webhook secrets, integration configs, api keys)
+    const safeTenant = {
+      ...tenant,
+      apiKeys: tenant.apiKeys.map((k: any) => ({ ...k, key: "REDACTED", keyHash: "REDACTED" })),
+      webhooks: tenant.webhooks.map((w: any) => ({ ...w, secret: "REDACTED" })),
+      integrations: tenant.integrations.map((i: any) => ({ ...i, config: "REDACTED" })),
+    };
+
     // Log the export action
     await prisma.auditLog.create({
       data: {
         tenantId,
-        // userId: session.user.id,
+        userId: session.user.id,
         action: "tenant.data_export",
         meta: { exportedAt: new Date().toISOString() }
       }
     });
 
-    return new NextResponse(JSON.stringify(tenant, null, 2), {
+    return new NextResponse(JSON.stringify(safeTenant, null, 2), {
       status: 200,
       headers: {
         "Content-Type": "application/json",

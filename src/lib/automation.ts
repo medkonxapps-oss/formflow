@@ -308,7 +308,7 @@ export async function fireWebhooks(tenantId: string, event: string, data: any) {
 
   await Promise.all(
     integrations.map((integration: any) => {
-      let config = {}
+      let config: Record<string, any> = {}
       try {
         const decrypted = decrypt(integration.config as string)
         config = JSON.parse(decrypted)

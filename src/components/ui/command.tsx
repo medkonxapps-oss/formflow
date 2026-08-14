@@ -39,6 +39,7 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  commandProps,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string
@@ -46,6 +47,7 @@ function CommandDialog({
   className?: string
   showCloseButton?: boolean
   children: React.ReactNode
+  commandProps?: React.ComponentProps<typeof CommandPrimitive>
 }) {
   return (
     <Dialog {...props}>
@@ -60,7 +62,13 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
       >
-        <Command className="[&_[data-slot=command-input-wrapper]_svg]:size-5 [&_[data-slot=command-input]]:h-12 [&_[data-slot=command-item]]:px-4 [&_[data-slot=command-item]]:py-3 [&_[data-slot=command-item]_svg]:size-5">
+        <Command 
+          {...commandProps}
+          className={cn(
+            "[&_[data-slot=command-input-wrapper]_svg]:size-5 [&_[data-slot=command-input]]:h-12 [&_[data-slot=command-item]]:px-4 [&_[data-slot=command-item]]:py-3 [&_[data-slot=command-item]_svg]:size-5",
+            commandProps?.className
+          )}
+        >
           {children}
         </Command>
       </DialogContent>

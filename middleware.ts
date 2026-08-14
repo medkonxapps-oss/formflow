@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import { Ratelimit } from "@upstash/ratelimit"
 import { Redis } from "@upstash/redis"
+import { getClientIp } from "@/lib/ip"
 
 // Initialize rate limiter if Upstash is configured
 const redisUrl = process.env.UPSTASH_REDIS_REST_URL
@@ -73,7 +74,7 @@ export default async function middleware(req: NextRequest) {
 
   // Rate Limiting Logic
   if (nextUrl.pathname.startsWith("/api/")) {
-    const ip = req.headers.get("x-forwarded-for") ?? "127.0.0.1"
+    const ip = getClientIp(req)
     
     if (nextUrl.pathname.startsWith("/api/submit") && submitRatelimit) {
       const { success, pending, limit, reset, remaining } = await submitRatelimit.limit(`submit_${ip}`)

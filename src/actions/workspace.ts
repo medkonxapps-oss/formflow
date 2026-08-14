@@ -66,7 +66,7 @@ export async function listMyWorkspaces() {
     orderBy: { createdAt: "asc" },
   })
 
-  return memberships.map((m) => ({
+  return memberships.map((m: any) => ({
     ...m.tenant,
     role: m.role,
     membershipId: m.id,
@@ -105,9 +105,9 @@ export async function createWorkspace(name: string) {
 /**
  * Transfer ownership of the ACTIVE workspace to another user by email.
  * - The requesting user must be the current owner.
+ * - The target user must already have a FormFlow account (no placeholder
+ *   accounts are created to prevent email pre-registration).
  * - The target user gets "owner" role; caller becomes "admin".
- * - If the target user doesn't have an account, a placeholder is created
- *   (they can sign up with the same email to claim it).
  */
 export async function transferOwnership(targetEmail: string) {
   const { tenantId, role } = await requireActiveTenant()
@@ -120,12 +120,10 @@ export async function transferOwnership(targetEmail: string) {
   const cleanEmail = targetEmail.trim().toLowerCase()
   if (!cleanEmail.includes("@")) throw new Error("Please enter a valid email address")
 
-  // Find or create the target user
-  let targetUser = await prisma.user.findUnique({ where: { email: cleanEmail } })
+  // The target user must already have an account
+  const targetUser = await prisma.user.findUnique({ where: { email: cleanEmail } })
   if (!targetUser) {
-    targetUser = await prisma.user.create({
-      data: { email: cleanEmail, name: cleanEmail.split("@")[0] },
-    })
+    throw new Error("No account found with this email. Ask them to sign up first.")
   }
 
   if (targetUser.id === session.user.id) {
@@ -153,7 +151,8 @@ export async function transferOwnership(targetEmail: string) {
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   const transferLink = `${appUrl}/accept-transfer?token=${token}`
-  logger.info(`\n\n=== WORKSPACE TRANSFER LINK ===\n${transferLink}\n================================\n\n`)
+  // NOTE: the transfer link is deliberately NOT logged (it contains a one-time token)
+  logger.info(`Workspace transfer link created for ${cleanEmail} (tenant ${tenantId})`)
 
   return { link: transferLink }
 }
@@ -173,12 +172,18 @@ export async function acceptWorkspaceTransfer(token: string) {
     throw new Error("Transfer link has expired.")
   }
 
+  // The accepting user must be the person the transfer was created for
+  const sessionEmail = session.user.email?.trim().toLowerCase()
+  if (!sessionEmail || sessionEmail !== transferToken.email) {
+    throw new Error("This transfer link belongs to a different account.")
+  }
+
   // Get current owner(s) and demote them
   const currentOwners = await prisma.tenantMember.findMany({
     where: { tenantId: transferToken.tenantId, role: "owner" }
   })
 
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx: any) => {
     // Demote current owners -> admin
     for (const owner of currentOwners) {
       await tx.tenantMember.update({

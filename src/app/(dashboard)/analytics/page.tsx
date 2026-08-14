@@ -1,11 +1,11 @@
 import AnalyticsClient from "./analytics-client"
-import { getAnalytics } from "@/actions/submissions"
+import { getOverviewMetrics } from "@/actions/analytics"
 
 export const metadata = {
   title: "Analytics | FormFlow",
 }
 
 export default async function AnalyticsPage() {
-  const analyticsData = await getAnalytics()
-  return <AnalyticsClient analyticsData={analyticsData} />
+  const initialOverview = await getOverviewMetrics()
+  return <AnalyticsClient initialOverview={initialOverview} />
 }

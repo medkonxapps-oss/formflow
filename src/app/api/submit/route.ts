@@ -2,12 +2,11 @@ import { logger } from "@/lib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { decrypt } from "@/lib/encryption"
 import prisma from "@/lib/prisma"
-import { applyAutomationRules, fireWebhooks } from "@/lib/automation"
-import { triggerWebhooks } from "@/lib/webhooks"
-import { sendSubmissionNotification } from "@/lib/email"
 import { z } from "zod"
 import { checkSubmissionLimit } from "@/lib/limits"
 import { submissionQueue } from "@/lib/queue"
+import { revalidatePath } from "next/cache"
+import { getClientIp } from "@/lib/ip"
 
 const SubmissionSchema = z.object({
   formId: z.string().min(1, "formId is required"),
@@ -152,8 +151,8 @@ export async function POST(request: NextRequest) {
         try { return new URL(allowed).origin === originHost } catch { return allowed === originHost }
       })
 
-      if (!isAllowed && originHost) {
-        logger.warn(`[Security] Blocked submission to form ${formId} from unauthorized origin: ${originHost}`)
+      if (!isAllowed) {
+        logger.warn(`[Security] Blocked submission to form ${formId} from unauthorized origin: ${originHost || "missing origin"}`)
         return NextResponse.json(
           { error: "This form is not authorized to accept submissions from your domain." },
           { status: 403, headers: corsHeaders }
@@ -168,7 +167,7 @@ export async function POST(request: NextRequest) {
     }
 
 
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1"
+    const ip = getClientIp(request)
 
     const userAgent = request.headers.get("user-agent") || ""
     let country =
@@ -322,14 +321,14 @@ export async function POST(request: NextRequest) {
         status: "new",
         variant: metaVariant,
         tags: [],
-        ip,
-        userAgent,
-        country,
-        city,
-        device: parseDevice(userAgent),
-        browser: parseBrowser(userAgent),
-        os: parseOs(userAgent),
-        source: referrer,
+        ip: ip || "Unknown",
+        userAgent: userAgent || "Unknown",
+        country: country || "Unknown",
+        city: city || "Unknown",
+        device: parseDevice(userAgent) || "Unknown",
+        browser: parseBrowser(userAgent) || "Unknown",
+        os: parseOs(userAgent) || "Unknown",
+        source: referrer || "Unknown",
         utmSource,
         utmMedium,
         utmCampaign,
@@ -403,8 +402,8 @@ export async function POST(request: NextRequest) {
             }
           }
         }, { attempts: 3, backoff: { type: 'exponential', delay: 1000 } })
-      }
-    }
+    revalidatePath("/dashboard")
+    revalidatePath("/forms")
 
     return NextResponse.json(
       { 
